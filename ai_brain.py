@@ -36,6 +36,27 @@ def load_embedding_model():
     return embeddings
 
 
+def _extract_response_text(content) -> str:
+    """Safely extract plain text from LangChain AIMessage.content (str, list of blocks, or None)."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict):
+                block_type = block.get("type")
+                if block_type == "thinking":
+                    continue
+                if "text" in block and isinstance(block["text"], str):
+                    parts.append(block["text"])
+        return "".join(parts).strip()
+    return str(content).strip()
+
+
 # ── GEMINI LLM INFERENCE ENGINE (Stable 2.5 Flash) ────────────────
 def ask_gemini(question: str, context_chunks: list[str] = None, chat_history: list = None, course_title: str = "", student_level: str = "Beginner", student_track: str = "General", specific_course: str = "", system_prompt_override: str = None) -> str:
     """
@@ -114,7 +135,7 @@ def ask_gemini(question: str, context_chunks: list[str] = None, chat_history: li
 
     # Invoke the model with the complete historical thread
     response = llm.invoke(messages)
-    response_text = response.content.strip()
+    response_text = _extract_response_text(response.content)
 
     # Save to Cache
     if cache_id:
