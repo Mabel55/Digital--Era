@@ -32,6 +32,9 @@ class ChatV2Request(BaseModel):
     course: str = "General"
     lesson_id: Optional[int] = None
     persona: str = "study_buddy"  # 'study_buddy', 'code_reviewer', 'lecturer'
+    level: Optional[str] = None
+    track: Optional[str] = None
+    lesson_context: Optional[dict] = None
 
 
 def _check_ai_limit_v2(db: Session, user: models.User) -> tuple[bool, int, int]:
@@ -147,9 +150,10 @@ def chat_orchestrated(
             message=payload.message,
             course_name=payload.course,
             lesson_id=payload.lesson_id,
-            level=current_user.level or "Beginner",
-            track=getattr(current_user, 'track', None) or "General",
-            persona=payload.persona
+            level=payload.level or current_user.level or "Beginner",
+            track=payload.track or getattr(current_user, 'track', None) or "General",
+            persona=payload.persona,
+            lesson_context=payload.lesson_context
         )
         
         # Process through the orchestrator

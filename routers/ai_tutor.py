@@ -130,23 +130,46 @@ def chat_with_study_buddy(
 
         start_time = time.time()
 
-        # 1. Fetch all past messages between this student and the AI from PostgreSQL
-        past_messages = db.query(models.ChatMessage)\
-                          .filter(models.ChatMessage.user_id == current_user.id)\
-                          .order_by(models.ChatMessage.timestamp.asc())\
-                          .all()
+        # 1. Fetch the most recent 20 messages between this student and the AI from PostgreSQL
+        past_messages = list(reversed(
+            db.query(models.ChatMessage)
+              .filter(models.ChatMessage.user_id == current_user.id)
+              .order_by(models.ChatMessage.timestamp.desc())
+              .limit(20)
+              .all()
+        ))
         
         # 2. Extract question text
         question_text = payload.question if hasattr(payload, 'question') else payload.message
         
-        # 3. Fetch lesson context if lesson_id is provided
+        # 3. Fetch lesson context (live workspace context + DB lesson fallback)
         context_chunks = []
         lesson_topic = None
+        lc = getattr(payload, 'lesson_context', None) or {}
+        if lc:
+            lang = lc.get("language") or "python"
+            ws_parts = ["--- CURRENT LIVE WORKSPACE CONTEXT ---"]
+            if payload.course:
+                ws_parts.append(f"Course: {payload.course} ({payload.level}, {payload.track})")
+            if lc.get("lesson_title") or lc.get("lesson_index"):
+                lesson_topic = lc.get("lesson_title")
+                ws_parts.append(f"Current Lesson: {lc.get('lesson_index', '')} — {lc.get('lesson_title', '')}".strip(" —"))
+            if lc.get("lesson_instructions"):
+                ws_parts.append(f"\n[EXERCISE INSTRUCTIONS]\n{str(lc['lesson_instructions'])[:2500]}")
+            if lc.get("lesson_theory"):
+                ws_parts.append(f"\n[LESSON THEORY SUMMARY]\n{str(lc['lesson_theory'])[:2000]}")
+            if lc.get("student_code") is not None and str(lc.get("student_code")).strip():
+                ws_parts.append(f"\n[STUDENT'S CURRENT CODE IN EDITOR]\n```{lang}\n{str(lc['student_code'])[:3000]}\n```")
+            if lc.get("terminal_output") is not None and str(lc.get("terminal_output")).strip():
+                ws_parts.append(f"\n[LATEST TERMINAL OUTPUT / ERROR]\n```\n{str(lc['terminal_output'])[:1500]}\n```")
+            ws_parts.append("--------------------------------------")
+            context_chunks.append("\n".join(ws_parts))
+
         if getattr(payload, 'lesson_id', None):
             lesson = db.query(models.Lesson).filter(models.Lesson.id == payload.lesson_id).first()
             if lesson:
                 context_chunks.append(f"CURRENT LESSON CONTEXT:\nTitle: {lesson.title}\nContent: {lesson.content}\nExpected Output: {lesson.expected_output or 'N/A'}")
-                lesson_topic = lesson.title
+                lesson_topic = lesson_topic or lesson.title
 
         # 3.5 (Phase 2): Retrieve student memory context
         # This injects what the AI knows about the student into the context

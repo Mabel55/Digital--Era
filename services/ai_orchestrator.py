@@ -29,6 +29,7 @@ class OrchestratorRequest(BaseModel):
     level: str = "Beginner"
     track: str = "General"
     persona: str = "study_buddy"
+    lesson_context: Optional[dict] = None
 
 
 class OrchestratorResponse(BaseModel):
@@ -66,18 +67,19 @@ class AIOrchestrator:
         if persona == "code_reviewer":
             return (
                 "--- PERSONA: CODE REVIEWER ---\n"
-                "Your job is to explicitly grade and review the user's assignment or code. "
-                "Point out security flaws, performance bottlenecks, and bad practices. "
-                "Do not give them a hint; give them a strict, professional code review.\n"
+                "Your job is to inspect the student's actual code in the workspace and give a sharp, constructive, senior-engineer review. "
+                "Point out bugs, logic errors, edge cases, style issues, and concrete improvements referencing their exact lines and variables.\n"
                 "------------------------------\n"
             )
         else: # study_buddy
             return (
-                "--- PERSONA: STUDY BUDDY ---\n"
-                "Your job is to guide the student towards the answer without ever giving them the exact code. "
-                "Provide hints, ask Socratic questions, and help them debug their own code. "
-                "NEVER output the full correct code solution.\n"
-                "----------------------------\n"
+                "--- PERSONA: STUDY BUDDY (EXPERT CONTEXT-AWARE TUTOR) ---\n"
+                "You can SEE the student's exact lesson, instructions, editor code, and terminal output in CURRENT LIVE WORKSPACE CONTEXT.\n"
+                "1. NEVER ask the student to paste their code, exercise prompt, or error if it is already in CURRENT LIVE WORKSPACE CONTEXT.\n"
+                "2. When they ask 'explain this exercise' or 'I am stuck', immediately break down the current lesson's goal, what each blank (`___`) or line in their editor is asking for, and WHY, using clear examples.\n"
+                "3. When they have an error or wrong output, diagnose the exact line and mistake.\n"
+                "4. Guide them with Socratic hints and small parallel examples so they learn by doing rather than blindly copy-pasting the final answer (unless they are completely stuck and ask for a direct walkthrough).\n"
+                "----------------------------------------------------------\n"
             )
 
     @staticmethod
@@ -185,7 +187,27 @@ class AIOrchestrator:
         # 4. CONSTRUCT CONTEXT
         # Combine everything for the generator
         final_context = []
-        
+
+        # 4.1 LIVE WORKSPACE CONTEXT (Always prioritize what the student sees on screen right now)
+        lc = request.lesson_context or {}
+        if lc:
+            lang = lc.get("language") or "python"
+            ws_parts = ["--- CURRENT LIVE WORKSPACE CONTEXT ---"]
+            if request.course_name:
+                ws_parts.append(f"Course: {request.course_name} ({request.level}, {request.track})")
+            if lc.get("lesson_title") or lc.get("lesson_index"):
+                ws_parts.append(f"Current Lesson: {lc.get('lesson_index', '')} — {lc.get('lesson_title', '')}".strip(" —"))
+            if lc.get("lesson_instructions"):
+                ws_parts.append(f"\n[EXERCISE INSTRUCTIONS]\n{str(lc['lesson_instructions'])[:2500]}")
+            if lc.get("lesson_theory"):
+                ws_parts.append(f"\n[LESSON THEORY SUMMARY]\n{str(lc['lesson_theory'])[:2000]}")
+            if lc.get("student_code") is not None and str(lc.get("student_code")).strip():
+                ws_parts.append(f"\n[STUDENT'S CURRENT CODE IN EDITOR]\n```{lang}\n{str(lc['student_code'])[:3000]}\n```")
+            if lc.get("terminal_output") is not None and str(lc.get("terminal_output")).strip():
+                ws_parts.append(f"\n[LATEST TERMINAL OUTPUT / ERROR]\n```\n{str(lc['terminal_output'])[:1500]}\n```")
+            ws_parts.append("--------------------------------------")
+            final_context.append("\n".join(ws_parts))
+
         # Inject RAG context
         if rag_context_chunks:
             final_context.extend(rag_context_chunks)
@@ -214,15 +236,15 @@ class AIOrchestrator:
             except Exception as e:
                 print(f"[Orchestrator] Tool schema injection warning (non-fatal): {e}")
 
-        # 4.5 CHAT HISTORY — Fetch recent messages for conversational continuity
+        # 4.5 CHAT HISTORY — Fetch the most recent 20 messages for conversational continuity
         chat_history = []
         try:
             past_messages = db.query(models.ChatMessage)\
                 .filter(models.ChatMessage.user_id == request.user_id)\
-                .order_by(models.ChatMessage.timestamp.asc())\
+                .order_by(models.ChatMessage.timestamp.desc())\
                 .limit(20)\
                 .all()
-            chat_history = past_messages
+            chat_history = list(reversed(past_messages))
         except Exception as e:
             print(f"[Orchestrator] Chat history retrieval warning (non-fatal): {e}")
 
@@ -279,7 +301,8 @@ class AIOrchestrator:
                     thought_process = think_match.group(1).strip()
                     answer = re.sub(r'<think>.*?</think>', '', raw_answer, flags=re.DOTALL).strip()
                 else:
-                    answer = raw_answer.strip()
+                    # Strip any unclosed/stray <think> or </think> tags so they never leak to UI
+                    answer = re.sub(r'</?think>', '', raw_answer).strip()
                     
                 break # We got a final answer, exit the loop
                     

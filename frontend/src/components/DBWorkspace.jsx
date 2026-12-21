@@ -224,13 +224,30 @@ const DBWorkspace = () => {
     const activeToken = token || localStorage.getItem('token');
 
     try {
+      const liveContext = {
+        lesson_title: currentLesson?.title || '',
+        lesson_index: `Lesson ${currentLessonIdx + 1} of ${lessons.length || 1}`,
+        lesson_theory: currentLesson?.content || '',
+        lesson_instructions: currentLesson?.content || '',
+        student_code: code || '',
+        terminal_output: terminalOutput || '',
+        language: 'python',
+      };
       const res = await fetch(`/api/v2/ai/chat`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${activeToken}` 
         },
-        body: JSON.stringify({ message: userMsg, course: course?.title || "", lesson_id: currentLesson?.id, persona: persona })
+        body: JSON.stringify({
+          message: userMsg,
+          course: course?.title || "",
+          lesson_id: currentLesson?.id,
+          persona: persona,
+          level: course?.level || "Beginner",
+          track: course?.track || "General",
+          lesson_context: liveContext,
+        })
       });
       
       if (res.status === 429) {

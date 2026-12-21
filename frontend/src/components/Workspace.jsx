@@ -770,6 +770,24 @@ const Workspace = () => {
 
     try {
       const currentLesson = manifest?.lessons?.[currentLessonIdx];
+      const liveContext = {
+        lesson_title: currentLesson?.title || '',
+        lesson_index: `Lesson ${currentLessonIdx + 1} of ${manifest?.lessons?.length || 1}`,
+        lesson_theory: currentLesson?.theory || '',
+        lesson_instructions: currentLesson?.instructions || '',
+        student_code: code || '',
+        terminal_output: terminalOutput || '',
+        language: determineLanguage(),
+      };
+      const chatPayload = {
+        message: userMsg,
+        course: courseName,
+        persona: persona,
+        lesson_id: currentLesson?.id || null,
+        level: courseLevel,
+        track: courseTrack,
+        lesson_context: liveContext,
+      };
       let res;
       let data;
       try {
@@ -779,12 +797,7 @@ const Workspace = () => {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token || localStorage.getItem('token')}` 
           },
-          body: JSON.stringify({ 
-            message: userMsg, 
-            course: courseName, 
-            persona: persona,
-            lesson_id: currentLesson?.id || null
-          })
+          body: JSON.stringify(chatPayload)
         });
         
         if (res.status === 429) {
@@ -809,12 +822,7 @@ const Workspace = () => {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${token || localStorage.getItem('token')}` 
             },
-            body: JSON.stringify({ 
-              message: userMsg, 
-              course: courseName, 
-              persona: persona,
-              lesson_id: currentLesson?.id || null
-            })
+            body: JSON.stringify(chatPayload)
           });
 
           if (fallbackRes.status === 429) {

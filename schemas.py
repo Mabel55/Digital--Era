@@ -132,6 +132,8 @@ class ChatRequest(BaseModel):
     track: str = "General"
     course: str = "General Setup"
     lesson_id: Optional[int] = None
+    persona: str = "study_buddy"
+    lesson_context: Optional[dict] = None
 
 class UserLogin(BaseModel):
     email: str
