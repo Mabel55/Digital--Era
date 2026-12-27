@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import PublicNavbar from './PublicNavbar';
 import { useCurriculum } from '../hooks/useCurriculum';
-import { Code2, BarChart2, Bot, Palette, Terminal, GraduationCap, Star, Clock, BookOpen } from 'lucide-react';
+import { Code2, BarChart2, Bot, Palette, Terminal, GraduationCap, Clock, BookOpen } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
 const TRACK_ICONS = {
@@ -69,32 +69,57 @@ const CourseCatalog = () => {
       </Helmet>
       <PublicNavbar />
       
-      <main style={{ flex: 1, padding: '60px 32px', maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '60px', marginTop: '20px' }}>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: '8px',
-            padding: '6px 16px', background: 'var(--surface)', border: '1px solid var(--border)',
-            borderRadius: '100px', marginBottom: '24px', boxShadow: '0 4px 20px rgba(0,0,0,0.2)'
-          }}>
-            <BookOpen size={14} color="var(--accent)" />
-            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--accent)' }}>
-              NEW: AI-Powered Learning Paths are live!
-            </span>
-          </div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(40px, 6vw, 64px)', fontWeight: 800, marginBottom: '24px', letterSpacing: '-0.02em', lineHeight: '1.1' }}>
-            Master <span style={{ color: 'var(--accent)', textShadow: '0 0 40px var(--accent-glow)' }}>AI & Code</span><br />
-            by Building Real Projects.
+      <main style={{ flex: 1, padding: '28px 16px 48px', maxWidth: '1240px', margin: '0 auto', width: '100%' }}>
+        <section style={{ textAlign: 'center', marginBottom: '36px', paddingTop: '8px' }}>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 5vw, 52px)', fontWeight: 800, marginBottom: '14px', letterSpacing: '-0.02em', lineHeight: '1.15', color: 'var(--text)' }}>
+            Learn <span style={{ color: 'var(--accent)' }}>Coding, Software Engineering &amp; AI</span>
           </h1>
-          <p style={{ color: 'var(--text2)', fontSize: '18px', maxWidth: '650px', margin: '0 auto', lineHeight: 1.6 }}>
-            Stop watching tutorials and start typing. Digital Era gives you interactive environments to learn Python, React, Data Science, and AI. Pick a track below to begin.
+          <p style={{ color: 'var(--text2)', fontSize: 'clamp(15px, 2vw, 17px)', maxWidth: '580px', margin: '0 auto 24px', lineHeight: 1.55 }}>
+            Interactive lessons, an in-browser code editor, and an AI tutor built for hands-on practice.
           </p>
-        </div>
+          <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => navigate(token ? '/dashboard' : '/onboarding')}
+              style={{
+                minHeight: '44px',
+                padding: '12px 24px',
+                borderRadius: '8px',
+                border: 'none',
+                background: 'var(--accent)',
+                color: '#0d0f14',
+                fontWeight: 700,
+                fontSize: '15px',
+                cursor: 'pointer',
+              }}
+            >
+              {token ? 'Go to Dashboard' : 'Start Learning Free'}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/pricing')}
+              style={{
+                minHeight: '44px',
+                padding: '12px 20px',
+                borderRadius: '8px',
+                border: '1px solid var(--border)',
+                background: 'var(--surface)',
+                color: 'var(--text)',
+                fontWeight: 600,
+                fontSize: '14px',
+                cursor: 'pointer',
+              }}
+            >
+              View Pricing
+            </button>
+          </div>
+        </section>
 
         {/* Search & Filter Bar */}
         <div style={{ 
-          display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'center', 
-          marginBottom: '40px', background: 'var(--surface)', padding: '20px', 
-          borderRadius: '16px', border: '1px solid var(--border)' 
+          display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'center', 
+          marginBottom: '28px', background: 'var(--surface)', padding: '14px', 
+          borderRadius: '12px', border: '1px solid var(--border)' 
         }}>
           <input 
             type="text" 
@@ -102,20 +127,20 @@ const CourseCatalog = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{ 
-              padding: '12px 20px', borderRadius: '100px', border: '1px solid var(--border)', 
+              padding: '10px 16px', borderRadius: '8px', border: '1px solid var(--border)', 
               background: 'var(--bg)', color: 'var(--text)', width: '100%', maxWidth: '300px',
-              fontSize: '14px', outline: 'none', transition: 'border-color 0.2s'
+              fontSize: '14px', outline: 'none', minHeight: '44px', transition: 'border-color 0.2s'
             }}
             onFocus={e => e.target.style.borderColor = 'var(--accent)'}
             onBlur={e => e.target.style.borderColor = 'var(--border)'}
           />
-          <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
+          <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '2px', maxWidth: '100%' }}>
             {['All', 'Beginner', 'Intermediate', 'Advanced'].map(level => (
               <button 
                 key={level}
                 onClick={() => setFilterLevel(level)}
                 style={{ 
-                  padding: '10px 20px', borderRadius: '100px', cursor: 'pointer',
+                  padding: '8px 16px', borderRadius: '8px', cursor: 'pointer',
                   border: filterLevel === level ? '1px solid var(--accent)' : '1px solid var(--border)',
                   background: filterLevel === level ? 'rgba(0, 229, 160, 0.1)' : 'var(--bg)',
                   color: filterLevel === level ? 'var(--accent)' : 'var(--text)',
@@ -130,7 +155,7 @@ const CourseCatalog = () => {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '16px' }}>
           {isLoading ? (
             Array(6).fill(0).map((_, i) => (
               <div key={i} style={{ 
@@ -198,12 +223,7 @@ const CourseCatalog = () => {
                   {levels['Advanced'] && <span className="track-tag tag-advanced">Advanced</span>}
                 </div>
                 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text2)', fontSize: '12px', marginBottom: '16px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Star size={14} color="#f59e0b" fill="#f59e0b" />
-                    <span style={{ fontWeight: 'bold', color: 'var(--text)' }}>4.{8 + (idx % 2)}</span>
-                    <span>({1200 + (idx * 342)} reviews)</span>
-                  </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', color: 'var(--text2)', fontSize: '12px', marginBottom: '16px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <Clock size={14} />
                     <span>~{totalLessons * 2} hours</span>

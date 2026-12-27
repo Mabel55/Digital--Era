@@ -159,8 +159,18 @@ const CodeEditorArea = ({
           theme="vs-dark"
           value={code}
           onChange={handleCodeChange}
-          onMount={(editor) => editorRef.current = editor}
-          options={{ minimap: { enabled: false }, fontSize: 14 }}
+          onMount={(editor) => {
+            editorRef.current = editor;
+            setTimeout(() => { try { editor.layout(); } catch {} }, 100);
+          }}
+          options={{
+            minimap: { enabled: false },
+            fontSize: 14,
+            automaticLayout: true,
+            scrollBeyondLastLine: false,
+            wordWrap: 'on',
+            padding: { top: 10, bottom: 10 },
+          }}
         />
       </div>
       <div className="terminal-panel">

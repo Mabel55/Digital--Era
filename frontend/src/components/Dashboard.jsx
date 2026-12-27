@@ -20,7 +20,10 @@ const Dashboard = () => {
   const { data: curriculumData, isLoading: curriculumLoading } = useCurriculum();
   const curriculum = curriculumData?.curriculum || {};
   const courseManifest = curriculumData?.courseManifest || {};
-  const [activeTab, setActiveTab] = useState('Beginner');
+  const [activeTab, setActiveTab] = useState(() => {
+    const saved = localStorage.getItem('de_preferred_level');
+    return ['Beginner', 'Intermediate', 'Advanced'].includes(saved) ? saved : 'Beginner';
+  });
   const [overviewCourse, setOverviewCourse] = useState(null);
   const [certCourse, setCertCourse] = useState(null);
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
@@ -118,6 +121,43 @@ const Dashboard = () => {
   const startCourse = (courseName) => {
     navigate(`/workspace/${encodeURIComponent(courseName)}`);
   };
+
+  const getResumeCourseInfo = () => {
+    let courseName = user?.last_active_course;
+    if (!courseName || !courseManifest[courseName]) {
+      // Check user.progress keys
+      const progressKeys = user?.progress && typeof user.progress === 'object' ? Object.keys(user.progress) : [];
+      const inProgress = progressKeys.find(k => courseManifest[k] && (user.progress[k]?.completed_lessons || 0) > 0);
+      if (inProgress) {
+        courseName = inProgress;
+      } else {
+        // Fallback to first Beginner course in currentTrack
+        const trackCourses = curriculum?.[currentTrack]?.Beginner || Object.keys(courseManifest);
+        courseName = trackCourses?.[0] || null;
+      }
+    }
+    if (!courseName || !courseManifest[courseName]) return null;
+
+    const totalLessons = courseManifest[courseName]?.lessons?.length || 1;
+    const completed = getCourseProgress(courseName);
+    const localSaved = localStorage.getItem(`de_last_lesson_${courseName}`);
+    const localIdx = localSaved !== null ? parseInt(localSaved, 10) : null;
+    const serverIdx = user?.last_active_course === courseName && typeof user?.last_active_lesson_idx === 'number'
+      ? user.last_active_lesson_idx
+      : completed;
+    const rawIdx = localIdx !== null && !Number.isNaN(localIdx) ? Math.max(localIdx, serverIdx) : serverIdx;
+    const lessonIdx = Math.min(Math.max(0, rawIdx), totalLessons - 1);
+
+    return {
+      courseName,
+      lessonIdx,
+      totalLessons,
+      completed,
+      isNewStart: completed === 0 && lessonIdx === 0 && !user?.last_active_course,
+    };
+  };
+
+  const resumeInfo = getResumeCourseInfo();
 
   const [dbCourses, setDbCourses] = useState([]);
   const [dbCoursesLoading, setDbCoursesLoading] = useState(true);
@@ -411,192 +451,164 @@ const Dashboard = () => {
           </div>
         ) : (
           <>
-            <div className="dash-hero">
-              <div className="hero-left" style={{ position: 'relative', zIndex: 1 }}>
-            <h2>{t('dashboard.welcome')}, <span>{user?.full_name?.split(' ')?.[0] || currentEmail?.split('@')?.[0] || 'Student'}</span>!</h2>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', color: 'var(--text-dim)', flexWrap: 'wrap' }}>
-              <span style={{ whiteSpace: 'nowrap' }}>Your current track:</span>
-              <select 
-                value={currentTrack} 
-                onChange={(e) => handleTrackChange(e.target.value)}
+            {/* Primary Action: Continue Learning First */}
+            {resumeInfo && (
+              <div
+                onClick={() => startCourse(resumeInfo.courseName)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => e.key === 'Enter' && startCourse(resumeInfo.courseName)}
                 style={{
-                  padding: '8px 14px',
-                  borderRadius: '20px',
-                  background: 'var(--surface2)',
-                  color: 'var(--accent)',
-                  border: '1px solid var(--border)',
-                  outline: 'none',
-                  fontFamily: 'inherit',
-                  fontSize: '16px',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  minHeight: '44px',
-                  touchAction: 'manipulation',
-                  WebkitTapHighlightColor: 'transparent',
-                  maxWidth: '220px',
-                  flex: '1 1 auto'
-                }}
-                aria-label="Select your learning track"
-              >
-                {Object.keys(curriculum).map(trackName => (
-                  <option key={trackName} value={trackName}>{trackName}</option>
-                ))}
-              </select>
-              <button 
-                onClick={() => navigate(`/assessment/${encodeURIComponent(currentTrack)}`)}
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: '20px',
-                  background: 'var(--accent3)',
-                  color: 'black',
-                  border: 'none',
-                  outline: 'none',
-                  fontFamily: 'inherit',
-                  fontSize: '13px',
-                  fontWeight: 'bold',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--accent)',
+                  borderRadius: '14px',
+                  padding: '20px 24px',
+                  marginBottom: '24px',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  minHeight: '44px',
-                  whiteSpace: 'nowrap',
-                  touchAction: 'manipulation'
+                  justifyContent: 'space-between',
+                  gap: '20px',
+                  flexWrap: 'wrap',
                 }}
               >
-                <Target size={14} /> Test Your Skills
-              </button>
-              {isAdmin && (
-                <button 
-                  onClick={() => navigate('/teacher')}
+                <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+                  <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--accent)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Play size={14} fill="var(--accent)" />
+                    {resumeInfo.isNewStart ? 'Recommended Starting Course' : 'Continue Learning'}
+                  </div>
+                  <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text)', marginBottom: '4px' }}>
+                    {resumeInfo.courseName}
+                  </div>
+                  <div style={{ fontSize: '13px', color: 'var(--text2)', marginBottom: '12px' }}>
+                    Lesson {resumeInfo.lessonIdx + 1} of {resumeInfo.totalLessons} • {resumeInfo.completed} completed
+                  </div>
+                  <div className="bar-bg" style={{ maxWidth: '360px' }}>
+                    <div
+                      className="bar-fill"
+                      style={{ width: `${Math.round((resumeInfo.completed / resumeInfo.totalLessons) * 100)}%` }}
+                    ></div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); startCourse(resumeInfo.courseName); }}
                   style={{
-                    padding: '8px 16px',
-                    borderRadius: '20px',
-                    background: 'linear-gradient(135deg, #00e5a0, #00bcd4)',
+                    minHeight: '44px',
+                    padding: '10px 20px',
+                    background: 'var(--accent)',
                     color: '#0d0f14',
                     border: 'none',
-                    fontFamily: 'inherit',
-                    fontSize: '13px',
-                    fontWeight: 'bold',
+                    borderRadius: '8px',
+                    fontWeight: 700,
+                    fontSize: '14px',
                     cursor: 'pointer',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '6px',
-                    minHeight: '44px',
+                    gap: '8px',
                     whiteSpace: 'nowrap',
-                    boxShadow: '0 4px 12px rgba(0, 229, 160, 0.4)',
-                    touchAction: 'manipulation'
                   }}
-                  id="hero-admin-btn"
-                  title="Open Admin & Teacher Dashboard"
                 >
-                  <Crown size={15} /> Admin Portal
+                  <Play size={16} fill="#0d0f14" />
+                  {resumeInfo.isNewStart ? 'Start Lesson 1' : `Resume Lesson ${resumeInfo.lessonIdx + 1}`}
                 </button>
-              )}
-            </div>
-            <div className="hero-stats">
-              <div className="stat-item" style={{ animation: 'pulse 2s infinite' }}>
-                <div className="stat-num" style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
-                  <Zap size={24} color="var(--accent)" /> {user?.xp || 0}
-                </div>
-                <div className="stat-label">Total XP</div>
               </div>
-              <div className="stat-item">
-                <div className="stat-num">{user?.level || 'Beginner'}</div>
-                <div className="stat-label">Current Level</div>
+            )}
+
+            <div className="dash-hero">
+              <div className="hero-left" style={{ position: 'relative', zIndex: 1 }}>
+                <h2>{t('dashboard.welcome')}, <span>{user?.full_name?.split(' ')?.[0] || currentEmail?.split('@')?.[0] || 'Student'}</span>!</h2>
+                <div className="hero-track-row" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', color: 'var(--text-dim)', flexWrap: 'wrap' }}>
+                  <span style={{ whiteSpace: 'nowrap' }}>Track:</span>
+                  <select 
+                    value={currentTrack} 
+                    onChange={(e) => handleTrackChange(e.target.value)}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      background: 'var(--surface2)',
+                      color: 'var(--accent)',
+                      border: '1px solid var(--border)',
+                      outline: 'none',
+                      fontFamily: 'inherit',
+                      fontSize: '15px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      minHeight: '44px',
+                      touchAction: 'manipulation',
+                      WebkitTapHighlightColor: 'transparent',
+                      maxWidth: '220px',
+                      flex: '1 1 auto'
+                    }}
+                    aria-label="Select your learning track"
+                  >
+                    {Object.keys(curriculum).map(trackName => (
+                      <option key={trackName} value={trackName}>{trackName}</option>
+                    ))}
+                  </select>
+                  <button 
+                    onClick={() => navigate(`/assessment/${encodeURIComponent(currentTrack)}`)}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      background: 'var(--surface2)',
+                      color: 'var(--text)',
+                      border: '1px solid var(--border)',
+                      outline: 'none',
+                      fontFamily: 'inherit',
+                      fontSize: '13px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      minHeight: '44px',
+                      whiteSpace: 'nowrap',
+                      touchAction: 'manipulation'
+                    }}
+                  >
+                    <Target size={14} color="var(--accent3)" /> Skill Check
+                  </button>
+                </div>
+                <div className="hero-stats">
+                  <div className="stat-item">
+                    <div className="stat-num" style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+                      <Zap size={22} color="var(--accent)" /> {user?.xp || 0}
+                    </div>
+                    <div className="stat-label">Total XP</div>
+                  </div>
+                  <div className="stat-item">
+                    <div className="stat-num">{user?.level || 'Beginner'}</div>
+                    <div className="stat-label">Current Level</div>
+                  </div>
+                </div>
+
+                {/* Badges Section */}
+                {(user?.streak >= 7 || user?.level === 'Master' || user?.xp >= 100) && (
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
+                    {user?.streak >= 7 && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: '20px', color: 'var(--accent3)', fontSize: '12px', fontWeight: 'bold' }}>
+                        <Flame size={14} /> 7-Day Streak
+                      </div>
+                    )}
+                    {user?.level === 'Master' && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.2)', borderRadius: '20px', color: '#eab308', fontSize: '12px', fontWeight: 'bold' }}>
+                        <Star size={14} /> Python Master
+                      </div>
+                    )}
+                    {user?.xp >= 100 && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)', borderRadius: '20px', color: 'var(--accent2)', fontSize: '12px', fontWeight: 'bold' }}>
+                        <Trophy size={14} /> Century Club (100+ XP)
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Badges Section */}
-            <div style={{ display: 'flex', gap: '12px', marginTop: '24px', flexWrap: 'wrap' }}>
-              {user?.streak >= 7 && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: '20px', color: 'var(--accent3)', fontSize: '12px', fontWeight: 'bold' }}>
-                  <Flame size={14} /> 7-Day Streak
-                </div>
-              )}
-              {user?.level === 'Master' && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.2)', borderRadius: '20px', color: '#eab308', fontSize: '12px', fontWeight: 'bold' }}>
-                  <Star size={14} /> Python Master
-                </div>
-              )}
-              {user?.xp >= 100 && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)', borderRadius: '20px', color: 'var(--accent2)', fontSize: '12px', fontWeight: 'bold' }}>
-                  <Trophy size={14} /> Century Club (100+ XP)
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Administrator Portal Quick Card */}
-        {isAdmin && (
-          <div 
-            onClick={() => navigate('/teacher')}
-            style={{
-              background: 'linear-gradient(135deg, rgba(0, 229, 160, 0.15), rgba(59, 130, 246, 0.15))',
-              border: '2px solid var(--accent)',
-              borderRadius: '16px',
-              padding: '20px 28px',
-              marginTop: '24px',
-              marginBottom: '32px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              cursor: 'pointer',
-              boxShadow: '0 8px 30px rgba(0, 229, 160, 0.25)',
-              flexWrap: 'wrap',
-              gap: '16px'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <div style={{
-                width: '48px', height: '48px', borderRadius: '12px',
-                background: 'var(--accent)', color: '#0d0f14',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0
-              }}>
-                <Crown size={28} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 800, fontSize: '18px', color: 'var(--accent)', marginBottom: '4px' }}>
-                  👑 Administrator Portal
-                </div>
-                <div style={{ color: 'var(--text-bright)', fontSize: '14px' }}>
-                  Upload Course PDFs & Textbooks • Manage Students • Grant Pro Access (Lifetime / Monthly)
-                </div>
-              </div>
-            </div>
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: '8px',
-              background: 'var(--accent)', color: '#0d0f14',
-              padding: '12px 24px', borderRadius: '100px',
-              fontWeight: 800, fontSize: '14px', whiteSpace: 'nowrap'
-            }}>
-              Open Admin Portal →
-            </div>
-          </div>
-        )}
-
-        {/* Engagement Row: Continue Learning, Daily Challenge, Weekly Goal */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px', marginBottom: '40px' }}>
-          
-          {/* Continue Learning */}
-          {user?.last_active_course && (
-            <div className="track-card" onClick={() => startCourse(user.last_active_course)} style={{ background: 'linear-gradient(145deg, var(--surface), var(--surface2))', border: '1px solid var(--accent)', cursor: 'pointer' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-                <Play size={20} color="var(--accent)" fill="var(--accent)" />
-                <h3 style={{ margin: 0, fontSize: '16px' }}>Continue Learning</h3>
-              </div>
-              <div style={{ fontWeight: 'bold', fontSize: '18px', marginBottom: '8px' }}>{user.last_active_course}</div>
-              <div style={{ color: 'var(--text-dim)', fontSize: '14px', marginBottom: '16px' }}>
-                Resume from Lesson {(user.last_active_lesson_idx ?? (user.progress?.[user.last_active_course]?.completed_lessons || 0)) + 1}
-              </div>
-              <div className="track-progress-bar">
-                <div className="bar-bg">
-                  <div className="bar-fill" style={{ width: `${(getCourseProgress(user.last_active_course) / (courseManifest[user.last_active_course]?.lessons.length || 1)) * 100}%` }}></div>
-                </div>
-              </div>
-            </div>
-          )}
+        {/* Engagement Row: Daily Challenge & Weekly Goal */}
+        {(dailyChallenge || learningGoal) && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', marginBottom: '32px' }}>
 
           {/* Daily Challenge */}
           {dailyChallenge && (
@@ -643,6 +655,7 @@ const Dashboard = () => {
             </div>
           )}
         </div>
+        )}
 
         {/* Upgrade Banner for Free Users */}
         {subscription && !subscription.is_pro && (
@@ -793,7 +806,7 @@ const Dashboard = () => {
           ))}
         </div>
 
-        <div className="track-grid">
+        <div className="course-list">
           {curriculum[currentTrack] && curriculum[currentTrack][activeTab]?.length > 0 ? (
             curriculum[currentTrack][activeTab].map((courseName, i) => {
               const manifest = courseManifest[courseName];

@@ -35,7 +35,7 @@ const AIChatSidebar = ({
             <select 
               value={persona || 'study_buddy'} 
               onChange={e => setPersona && setPersona(e.target.value)}
-              style={{ background: 'var(--bg-lighter)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', fontSize: '11px', padding: '2px 4px' }}
+              style={{ background: 'var(--bg-lighter)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '6px', fontSize: '12px', padding: '4px 8px', minHeight: '36px' }}
             >
               <option value="study_buddy">Study Buddy</option>
               <option value="code_reviewer">Code Reviewer</option>

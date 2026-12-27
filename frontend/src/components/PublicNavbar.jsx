@@ -25,7 +25,7 @@ const PublicNavbar = () => {
   const isActive = (path) => location.pathname === path;
 
   return (
-    <nav className="dash-nav" style={{ position: 'sticky', top: 0, zIndex: 100, borderBottom: '1px solid var(--border)' }}>
+    <nav className="dash-nav" style={{ position: 'sticky', top: 0, zIndex: 120, background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
       <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }}>
         <div className="logo-row" style={{ marginBottom: 0 }}>
           <div className="logo-icon"><GraduationCap size={24} /></div>
@@ -38,6 +38,7 @@ const PublicNavbar = () => {
         onClick={() => setIsMenuOpen(!isMenuOpen)}
         aria-label="Toggle mobile menu"
         aria-expanded={isMenuOpen}
+        style={{ minHeight: '44px', minWidth: '44px' }}
       >
         {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
@@ -56,7 +57,10 @@ const PublicNavbar = () => {
               fontSize: '14px',
               transition: 'color 0.2s',
               borderBottom: isActive(to) ? '2px solid var(--accent)' : '2px solid transparent',
-              paddingBottom: '2px',
+              padding: '8px 6px',
+              minHeight: '44px',
+              display: 'inline-flex',
+              alignItems: 'center',
             }}
             onMouseOver={e => { if (!isActive(to)) e.currentTarget.style.color = 'var(--accent)'; }}
             onMouseOut={e => { if (!isActive(to)) e.currentTarget.style.color = 'var(--text)'; }}
@@ -93,8 +97,14 @@ const PublicNavbar = () => {
           </select>
         </div>
 
-        {user && ((user.role || '').toLowerCase() === 'admin' || (user.email || '').trim().toLowerCase() === 'nasaadanna@gmail.com') && (
-          <Link to="/teacher" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 'bold', fontSize: '14px' }}>Admin Portal</Link>
+        {user && ((user.role || '').toLowerCase() === 'admin' || (user.role || '').toLowerCase() === 'teacher' || (user.email || '').trim().toLowerCase() === 'nasaadanna@gmail.com') && (
+          <Link
+            to="/teacher"
+            onClick={() => setIsMenuOpen(false)}
+            style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 'bold', fontSize: '14px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', padding: '0 8px' }}
+          >
+            Admin Portal
+          </Link>
         )}
         {token ? (
           <button 

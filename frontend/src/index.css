@@ -158,16 +158,14 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 
 .onboard-card {
   background: var(--surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 48px 44px;
-  width: 520px;
-  box-shadow: 0 30px 80px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.05);
+  padding: 36px 32px;
+  width: 100%;
+  max-width: 460px;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.45);
   position: relative;
   z-index: 1;
-  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 @keyframes slideUp {
   from { opacity: 0; transform: translateY(30px); }
@@ -278,12 +276,11 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 
 .dash-nav {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 24px;
-  background: rgba(19, 22, 30, 0.85);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  position: sticky; top: 0; z-index: 100;
+  padding: 10px 24px;
+  min-height: 60px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 120;
   flex-wrap: wrap;
   gap: 12px;
 }
@@ -309,14 +306,14 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 }
 .avatar-btn:hover { transform: scale(1.05); }
 
-.dash-body { padding: 40px 32px; max-width: 1300px; margin: 0 auto; width: 100%; }
+.dash-body { padding: 28px 24px; max-width: 1200px; margin: 0 auto; width: 100%; }
 
 .dash-hero {
-  background: linear-gradient(120deg, var(--surface) 60%, var(--surface2));
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 36px 40px;
-  margin-bottom: 36px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
   display: flex; justify-content: space-between; align-items: center;
   position: relative;
   /* NOTE: overflow must NOT be 'hidden' — it clips native <select> dropdowns on mobile */
@@ -348,6 +345,89 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .section-title span { color: var(--text2); font-size: 13px; font-weight: 400; font-family: var(--font-body); }
 
 .track-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 40px; }
+
+.course-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 36px;
+}
+.course-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  min-height: 60px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+  min-width: 0;
+}
+.course-row:hover {
+  border-color: rgba(0, 229, 160, 0.45);
+  background: var(--surface2);
+}
+.course-row.locked { opacity: 0.72; }
+.course-row-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.course-row-main { flex: 1; min-width: 0; }
+.course-row-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.course-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+.course-row-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.course-row-bar {
+  width: 56px;
+  height: 5px;
+  background: var(--surface2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.course-row-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+.course-row-pct {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2);
+  min-width: 32px;
+  text-align: right;
+}
+@media (max-width: 768px) {
+  .course-list { grid-template-columns: 1fr; }
+}
 
 .track-card {
   background: rgba(19, 22, 30, 0.6);
@@ -450,27 +530,44 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 
 .ws-topbar {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 0 20px;
+  padding: 0 16px;
   height: 52px;
   background: var(--surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
-  gap: 16px;
+  gap: 12px;
+  z-index: 40;
 }
-.ws-topbar-left { display: flex; align-items: center; gap: 16px; }
+.ws-topbar-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
 .ws-back-btn {
   background: transparent; border: 1px solid var(--border);
-  color: var(--text2); padding: 5px 12px; border-radius: var(--radius-sm);
+  color: var(--text2); padding: 0 12px; min-height: 44px; min-width: 44px; border-radius: var(--radius-sm);
   cursor: pointer; font-size: 13px; transition: all 0.2s;
-  display: flex; align-items: center; gap: 6px;
+  display: flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
 }
 .ws-back-btn:hover { border-color: var(--text2); color: var(--text); }
-.ws-course-title { font-family: var(--font-display); font-weight: 700; font-size: 15px; }
-.ws-lesson-nav { display: flex; align-items: center; gap: 8px; color: var(--text2); font-size: 13px; }
+.ws-menu-btn {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text); min-height: 44px; min-width: 44px; padding: 0 10px;
+  border-radius: var(--radius-sm); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.ws-course-title {
+  font-family: var(--font-display); font-weight: 700; font-size: 15px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.ws-lesson-nav { display: flex; align-items: center; color: var(--text2); font-size: 13px; flex-shrink: 0; }
 
-.ws-topbar-right { display: flex; align-items: center; gap: 10px; }
+.ws-topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.ws-desktop-actions { display: flex; align-items: center; gap: 8px; }
+.ws-bottom-bar { display: none; }
+.mobile-tabs { display: none; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.mobile-tab-btn {
+  flex: 1; min-height: 44px; background: transparent; border: none; border-bottom: 2px solid transparent;
+  color: var(--text-dim); font-size: 13px; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.mobile-tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
 .btn-run {
   padding: 7px 16px; background: var(--surface2);
   border: 1px solid var(--border); color: var(--text);
@@ -940,14 +1037,15 @@ select option { background: var(--surface2); }
   /* Track grid */
   .track-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 
-  /* Workspace: stack panels vertically or use tabs */
+  /* Workspace: compact single-line header, tabs, bottom bar, keyboard-safe flex */
   .mobile-tabs { display: flex !important; }
-  .ws-layout { flex-direction: column; height: 100%; overflow: hidden; }
+  .ws-layout { flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
   
   .ws-exercise, .ws-editor-panel, .ws-chat, .ws-quiz-panel {
     display: none !important;
     width: 100% !important;
-    height: 100% !important;
+    flex: 1 1 auto !important;
+    height: auto !important;
     max-height: none !important;
     min-height: 0 !important;
     border-right: none !important;
@@ -960,9 +1058,77 @@ select option { background: var(--surface2); }
     display: flex !important; 
   }
 
-  .ws-topbar { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; }
-  .ws-topbar-left { flex-wrap: wrap; gap: 8px; }
-  .ws-topbar-right { flex-wrap: wrap; gap: 6px; }
+  .ws-topbar { flex-wrap: nowrap; height: 52px; padding: 0 10px; gap: 8px; }
+  .ws-topbar-left { flex-wrap: nowrap; gap: 8px; width: 100%; }
+  .ws-back-label { display: none; }
+  .ws-lesson-prefix { display: none; }
+  .ws-course-title { font-size: 14px; flex: 1; }
+  .ws-topbar-right { display: none; }
+
+  .terminal-panel { height: 150px; min-height: 110px; }
+  #workspace.keyboard-open .terminal-panel { height: 105px; min-height: 90px; }
+
+  .ws-bottom-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    z-index: 40;
+  }
+  .ws-bottom-icon-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 50px;
+    min-height: 44px;
+    padding: 4px 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .ws-bottom-run-btn {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 14px;
+    background: var(--accent);
+    color: #0d0f14;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .ws-bottom-run-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .ws-bottom-next-btn {
+    min-height: 44px;
+    padding: 0 14px;
+    background: #38bdf8;
+    color: #0d0f14;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
 
   /* Landing page */
   .landing-hero-title { font-size: 40px; }
@@ -990,6 +1156,8 @@ select option { background: var(--surface2); }
     display: flex;
   }
   .dash-nav .nav-right button,
+  .dash-nav .nav-right a,
+  .dash-nav .nav-right select,
   .dash-nav .nav-right .streak-badge,
   .dash-nav .nav-right > div {
     width: 100%;
@@ -1022,7 +1190,7 @@ select option { background: var(--surface2); }
 
 @media (max-width: 640px) {
   /* Onboarding */
-  .onboard-card { width: 95%; padding: 32px 24px; }
+  .onboard-card { width: 100%; max-width: 100%; padding: 24px 18px; }
   .two-col { grid-template-columns: 1fr; }
 
   /* Dashboard */

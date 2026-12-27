@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Code, Database, LineChart, Server, Layout, Shield, ArrowRight, PlayCircle, Briefcase, ChevronDown, ChevronUp, Clock, BookOpen, Star } from 'lucide-react';
+import { Code, Database, LineChart, Server, Layout, Shield, ArrowRight, PlayCircle, Briefcase, ChevronDown, ChevronUp, Clock, BookOpen } from 'lucide-react';
 import PublicNavbar from './PublicNavbar';
 import { Helmet } from 'react-helmet-async';
 
@@ -223,9 +223,6 @@ const CareerTracks = () => {
                         <div style={{ fontSize: '22px', fontWeight: 800, color: track.color, fontFamily: 'var(--font-mono)' }}>
                           {track.salary}
                         </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '2px' }}>
-                        {[1,2,3,4,5].map(s => <Star key={s} size={14} color="#f59e0b" fill="#f59e0b" />)}
                       </div>
                     </div>
 

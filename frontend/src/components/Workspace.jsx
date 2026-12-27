@@ -55,6 +55,9 @@ const Workspace = () => {
   const [mobileTab, setMobileTab] = useState('exercise'); // 'exercise', 'editor', 'chat' for mobile
   const [executionTime, setExecutionTime] = useState(0);
   const [outputTab, setOutputTab] = useState('terminal'); // 'terminal' | 'preview'
+  const [lessonPassed, setLessonPassed] = useState(false);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  const [viewportHeight, setViewportHeight] = useState(null);
 
   // AI Limits State
   const isUserAdmin = user?.role === 'admin' || user?.role === 'teacher' || (user?.email && user.email.toLowerCase() === 'nasaadanna@gmail.com');
@@ -63,6 +66,33 @@ const Workspace = () => {
 
   const chatEndRef = useRef(null);
   const editorRef = useRef(null);
+
+  useEffect(() => {
+    const updateViewport = () => {
+      const vv = window.visualViewport;
+      if (vv) {
+        setViewportHeight(vv.height);
+        setIsKeyboardOpen(vv.height < window.innerHeight * 0.78);
+      } else {
+        setViewportHeight(window.innerHeight);
+        setIsKeyboardOpen(false);
+      }
+      if (editorRef.current) {
+        try { editorRef.current.layout(); } catch {}
+      }
+    };
+    updateViewport();
+    window.addEventListener('resize', updateViewport);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updateViewport);
+    }
+    return () => {
+      window.removeEventListener('resize', updateViewport);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', updateViewport);
+      }
+    };
+  }, []);
 
   // Derive level and track from manifest if available
   const courseLevel = manifest ? manifest.level || 'Beginner' : 'Beginner';
@@ -343,6 +373,11 @@ const Workspace = () => {
     setShowStory(true); // Always start in story mode for a new lesson
     setIsSidebarOpen(false); // Close sidebar on navigate
     setOutputTab('terminal');
+    const serverDone = typeof user?.progress?.[courseName]?.completed_lessons === 'number'
+      ? user.progress[courseName].completed_lessons
+      : 0;
+    const locallyPassed = localStorage.getItem(`de_passed_${courseName}_${idx}`) === 'true';
+    setLessonPassed(idx < serverDone || locallyPassed);
   };
 
   const handleCodeChange = (value) => {
@@ -370,6 +405,10 @@ const Workspace = () => {
   };
 
   const triggerProgressUpdate = async () => {
+    setLessonPassed(true);
+    try {
+      localStorage.setItem(`de_passed_${courseName}_${currentLessonIdx}`, 'true');
+    } catch {}
     // ★ OFFLINE-FIRST: Always save progress locally first, then try server
     try {
       localStorage.setItem(`de_last_lesson_${courseName}`, (currentLessonIdx + 1).toString());
@@ -670,6 +709,10 @@ const Workspace = () => {
     const lesson = manifest.lessons[currentLessonIdx];
     if (selectedOption === lesson.correctAnswer) {
       setQuizResult('correct');
+      setLessonPassed(true);
+      try {
+        localStorage.setItem(`de_passed_${courseName}_${currentLessonIdx}`, 'true');
+      } catch {}
       const token = localStorage.getItem('token');
       if (token) {
         try {
@@ -909,43 +952,47 @@ const Workspace = () => {
   const progressPct = ((currentLessonIdx + 1) / manifest.lessons.length) * 100;
   const hasCurrentLessonAccess = hasLessonAccess(currentLessonIdx, courseLevel, courseTrack, courseName, subscription);
 
+  const completedCount = Math.max(
+    typeof user?.progress?.[courseName]?.completed_lessons === 'number' ? user.progress[courseName].completed_lessons : 0,
+    lessonPassed ? currentLessonIdx + 1 : 0
+  );
+
   return (
-    <div id="workspace" className="screen active" style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div
+      id="workspace"
+      className={`screen active ${isKeyboardOpen ? 'keyboard-open' : ''}`}
+      style={{
+        height: viewportHeight ? `${viewportHeight}px` : '100dvh',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+      }}
+    >
       <div className="ws-topbar">
         <div className="ws-topbar-left">
           <button
             className="ws-back-btn"
             onClick={() => navigate('/dashboard')}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             aria-label="Go back to Dashboard"
           >
-            <ArrowLeft size={16} /> Dashboard
+            <ArrowLeft size={18} />
+            <span className="ws-back-label">Dashboard</span>
           </button>
-          {user && ((user.role || '').toLowerCase() === 'admin' || (user.role || '').toLowerCase() === 'teacher' || (user.email || '').toLowerCase() === 'nasaadanna@gmail.com') && (
-            <button
-              onClick={() => navigate('/teacher')}
-              style={{ background: 'rgba(56, 189, 248, 0.15)', color: 'var(--accent)', border: '1px solid var(--accent)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold', fontSize: '13px' }}
-              title="Open Admin Portal"
-              aria-label="Open Admin Portal"
-            >
-              <Crown size={14} /> Admin
-            </button>
-          )}
+          <div className="ws-course-title" title={courseName}>{courseName}</div>
+          <div className="ws-lesson-nav">
+            <span className="ws-lesson-prefix">Lesson </span>{currentLessonIdx + 1}/{manifest.lessons.length}
+          </div>
           <button
+            className="ws-menu-btn"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)', padding: '6px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
             aria-label="Toggle Lesson List"
           >
-            <Menu size={16} />
+            <Menu size={18} />
           </button>
-          <div className="ws-course-title">{courseName}</div>
-          <div className="ws-lesson-nav" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            Lesson {currentLessonIdx + 1} of {manifest.lessons.length}
-          </div>
         </div>
         <div className="ws-topbar-right">
           {!showStory && lesson.type !== 'quiz' && hasCurrentLessonAccess && (
-            <>
+            <div className="ws-desktop-actions">
               <button
                 onClick={handleGetHint}
                 style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.3)', padding: '8px 12px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold' }}
@@ -976,10 +1023,10 @@ const Workspace = () => {
               >
                 <Play size={16} /> {isRunning ? 'Running...' : 'Run Code'}
               </button>
-            </>
+            </div>
           )}
-          {hasCurrentLessonAccess ? (
-            <button className="btn-submit" onClick={() => {
+          {hasCurrentLessonAccess && lessonPassed && (
+            <button className="btn-submit ws-desktop-next" onClick={() => {
               if (currentLessonIdx < manifest.lessons.length - 1) {
                 loadLesson(currentLessonIdx + 1);
               } else {
@@ -988,29 +1035,38 @@ const Workspace = () => {
             }}>
               {currentLessonIdx < manifest.lessons.length - 1 ? 'Next Lesson' : 'Finish Course'}
             </button>
-          ) : (
+          )}
+          {!hasCurrentLessonAccess && (
             <button
               className="btn-submit"
               onClick={() => navigate('/pricing')}
-              style={{ background: 'linear-gradient(135deg, #00e5a0, #00bcd4)', color: '#0d0f14', display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={{ background: 'var(--accent)', color: '#0d0f14', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              <Crown size={16} /> Unlock with Pro
+              <Crown size={16} /> Unlock Pro
             </button>
           )}
         </div>
       </div>
 
       {/* Mobile Tab Navigation */}
-      {!showStory && (
-        <div className="mobile-tabs" style={{ display: 'none', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
+      {!showStory && hasCurrentLessonAccess && (
+        <div className="mobile-tabs" role="tablist" aria-label="Workspace Sections">
           {['exercise', 'editor', 'chat'].map(tab => (
-            <div
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === tab}
               key={tab}
-              onClick={() => setMobileTab(tab)}
-              style={{ flex: 1, padding: '12px', textAlign: 'center', fontWeight: 'bold', color: mobileTab === tab ? 'var(--accent)' : 'var(--text-dim)', borderBottom: mobileTab === tab ? '2px solid var(--accent)' : 'none' }}
+              className={`mobile-tab-btn ${mobileTab === tab ? 'active' : ''}`}
+              onClick={() => {
+                setMobileTab(tab);
+                if (tab === 'editor' && editorRef.current) {
+                  setTimeout(() => { try { editorRef.current.layout(); } catch {} }, 60);
+                }
+              }}
             >
               {tab.charAt(0).toUpperCase() + tab.slice(1)}
-            </div>
+            </button>
           ))}
         </div>
       )}
@@ -1021,32 +1077,45 @@ const Workspace = () => {
 
       {/* Lesson Sidebar Overlay */}
       {isSidebarOpen && (
-        <div style={{ position: 'absolute', top: '60px', bottom: 0, left: 0, width: '300px', background: 'var(--surface2)', borderRight: '1px solid var(--border)', zIndex: 100, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '20px', borderBottom: '1px solid var(--border)', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ position: 'absolute', top: '52px', bottom: 0, left: 0, width: '300px', maxWidth: '85vw', background: 'var(--surface2)', borderRight: '1px solid var(--border)', zIndex: 100, display: 'flex', flexDirection: 'column' }}>
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             Course Curriculum
-            <button onClick={() => setIsSidebarOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--text)', cursor: 'pointer' }}><XCircle size={20} /></button>
+            <button onClick={() => setIsSidebarOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--text)', cursor: 'pointer', minHeight: '44px', minWidth: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-label="Close Lesson List"><XCircle size={20} /></button>
           </div>
           <div style={{ overflowY: 'auto', flex: 1 }}>
-            {manifest.lessons.map((lsn, idx) => (
+            {manifest.lessons.map((lsn, idx) => {
+              const isCompleted = idx < completedCount;
+              const isAccessibleByProgress = idx <= completedCount || isUserAdmin;
+              const isProUnlocked = hasLessonAccess(idx, courseLevel, courseTrack, courseName, subscription);
+              const canOpen = isAccessibleByProgress || !isProUnlocked;
+              return (
               <div
                 key={idx}
-                onClick={() => loadLesson(idx)}
+                onClick={() => {
+                  if (canOpen) {
+                    loadLesson(idx);
+                  }
+                }}
                 style={{
-                  padding: '16px 20px', borderBottom: '1px solid var(--border)',
-                  cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px',
+                  padding: '14px 20px', borderBottom: '1px solid var(--border)',
+                  cursor: canOpen ? 'pointer' : 'not-allowed',
+                  opacity: canOpen ? 1 : 0.5,
+                  display: 'flex', alignItems: 'center', gap: '12px',
+                  minHeight: '48px',
                   background: currentLessonIdx === idx ? 'rgba(0, 229, 160, 0.1)' : 'transparent',
                   borderLeft: currentLessonIdx === idx ? '3px solid var(--accent)' : '3px solid transparent'
                 }}
               >
-                <div style={{ background: currentLessonIdx > idx ? 'var(--accent)' : 'var(--surface)', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: currentLessonIdx > idx ? 'black' : 'var(--text-dim)', fontSize: '12px', fontWeight: 'bold' }}>
-                  {currentLessonIdx > idx ? <CheckCircle2 size={14} /> : !hasLessonAccess(idx, courseLevel, courseTrack, courseName, subscription) ? <Lock size={12} color="#ef4444" /> : idx + 1}
+                <div style={{ background: isCompleted ? 'var(--accent)' : 'var(--surface)', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isCompleted ? 'black' : 'var(--text-dim)', fontSize: '12px', fontWeight: 'bold', flexShrink: 0 }}>
+                  {isCompleted ? <CheckCircle2 size={14} /> : !isProUnlocked || !isAccessibleByProgress ? <Lock size={12} color={!isProUnlocked ? '#ef4444' : 'var(--text-dim)'} /> : idx + 1}
                 </div>
-                <div style={{ flex: 1, color: currentLessonIdx === idx ? 'var(--accent)' : 'var(--text)' }}>
+                <div style={{ flex: 1, color: currentLessonIdx === idx ? 'var(--accent)' : 'var(--text)', fontSize: '14px' }}>
                   {lsn.title}
-                  {!hasLessonAccess(idx, courseLevel, courseTrack, courseName, subscription) && <span style={{ fontSize: '10px', color: '#ef4444', marginLeft: '6px' }}>PRO</span>}
+                  {!isProUnlocked && <span style={{ fontSize: '10px', color: '#ef4444', marginLeft: '6px' }}>PRO</span>}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -1135,6 +1204,71 @@ const Workspace = () => {
             setPersona={setPersona}
             lastFailedMsg={lastFailedMsg}
           />
+        </div>
+      )}
+
+      {/* Mobile Fixed Bottom Action Bar */}
+      {!showStory && hasCurrentLessonAccess && !(isKeyboardOpen && mobileTab === 'chat') && (
+        <div className="ws-bottom-bar" role="toolbar" aria-label="Lesson Actions">
+          {lesson.type !== 'quiz' && (
+            <>
+              <button
+                type="button"
+                className="ws-bottom-icon-btn"
+                onClick={handleGetHint}
+                aria-label="Get Hint"
+              >
+                <Lightbulb size={18} color="#f59e0b" />
+                <span>Hint</span>
+              </button>
+              <button
+                type="button"
+                className="ws-bottom-icon-btn"
+                onClick={handleResetCode}
+                aria-label="Reset Code"
+              >
+                <ResetIcon size={18} />
+                <span>Reset</span>
+              </button>
+              <button
+                type="button"
+                className="ws-bottom-icon-btn"
+                onClick={handleAIReview}
+                aria-label="AI Code Review"
+              >
+                <Sparkles size={18} color="var(--accent)" />
+                <span>Review</span>
+              </button>
+              <button
+                type="button"
+                className="ws-bottom-run-btn"
+                onClick={() => {
+                  handleRunCode();
+                  if (window.innerWidth <= 768) setMobileTab('editor');
+                }}
+                disabled={isRunning}
+                aria-label="Run Code"
+              >
+                <Play size={18} fill="currentColor" />
+                <span>{isRunning ? 'Running...' : 'Run'}</span>
+              </button>
+            </>
+          )}
+          {lessonPassed && (
+            <button
+              type="button"
+              className="ws-bottom-next-btn"
+              onClick={() => {
+                if (currentLessonIdx < manifest.lessons.length - 1) {
+                  loadLesson(currentLessonIdx + 1);
+                } else {
+                  handleFinishCourse();
+                }
+              }}
+            >
+              {currentLessonIdx < manifest.lessons.length - 1 ? 'Next' : 'Finish'} <ChevronRight size={18} />
+            </button>
+          )}
         </div>
       )}
 

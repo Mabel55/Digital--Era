@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PublicNavbar from './PublicNavbar';
 import { useAuth } from '../AuthContext';
-import { Rocket, Zap, Bot, Trophy, User, GraduationCap, Star, ArrowRight, Briefcase } from 'lucide-react';
+import { Rocket, Zap, Bot, Trophy, User, GraduationCap, ArrowRight, Briefcase } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import mabelFounderImg from '../../public/mabel-founder.jpg';
 import CustomerSupportChat from './CustomerSupportChat';
@@ -194,9 +194,6 @@ const LandingPage = () => {
                 { name: 'David I.', role: 'Student', text: '"Earning certificates as I complete courses keeps me motivated. The platform is super easy to use on my phone too."' }
               ].map((t, i) => (
                 <div key={i} style={{ background: 'var(--surface)', padding: '24px', borderRadius: '16px', border: '1px solid var(--border)', textAlign: 'left' }}>
-                  <div style={{ color: 'var(--accent3)', marginBottom: '12px', display: 'flex', gap: '4px' }}>
-                    {[1,2,3,4,5].map(star => <Star key={star} size={16} fill="currentColor" />)}
-                  </div>
                   <p style={{ color: 'var(--text)', fontStyle: 'italic', marginBottom: '20px', lineHeight: 1.6 }}>{t.text}</p>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

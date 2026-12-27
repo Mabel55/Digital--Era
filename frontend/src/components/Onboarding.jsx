@@ -7,9 +7,10 @@ import { GraduationCap, Rocket, ArrowLeft, Sparkles, LogIn, Award, Target } from
 const Onboarding = () => {
   const [isLogin, setIsLogin] = useState(false);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [postSignupStep, setPostSignupStep] = useState(false);
+  const [showReferralInput, setShowReferralInput] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [oldPassword, setOldPassword] = useState('');
   const [name, setName] = useState('');
   const [level, setLevel] = useState('Beginner');
   const [goal, setGoal] = useState('get a job');
@@ -30,7 +31,7 @@ const Onboarding = () => {
   const strength = getPasswordStrength(password);
   const strengthColors = ['var(--border)', '#ef4444', '#f59e0b', '#3b82f6', 'var(--accent)'];
   
-  const { login, signup } = useAuth();
+  const { login, signup, token, refreshUser } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -71,13 +72,38 @@ const Onboarding = () => {
           setLoading(false);
           return;
         }
-        await signup(name, email, password, level, goal, referralCode);
-        navigate('/dashboard');
+        await signup(name, email, password, 'Beginner', 'get a job', referralCode.trim() || null);
+        setPostSignupStep(true);
       }
     } catch (err) {
       setError(err.message || "An error occurred");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSavePreferences = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      localStorage.setItem('de_preferred_level', level);
+      const activeToken = token || localStorage.getItem('token');
+      if (activeToken) {
+        await fetch('/users/me', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${activeToken}`
+          },
+          body: JSON.stringify({ goal })
+        });
+        if (refreshUser) refreshUser();
+      }
+    } catch (err) {
+      console.warn('Could not save preferences:', err);
+    } finally {
+      setLoading(false);
+      navigate('/dashboard');
     }
   };
 
@@ -100,153 +126,212 @@ const Onboarding = () => {
           <div className="logo-icon"><GraduationCap size={24} /></div>
           <div className="logo-text">Digital <span>Era</span></div>
         </div>
-        
-        <div className="onboard-title">{isForgotPassword ? "Reset Password" : (isLogin ? "Welcome Back" : "Start Your Coding Journey")}</div>
-        <div className="onboard-sub">
-          {isForgotPassword ? "Enter your email address to receive a password reset link." : (isLogin ? "Log in to continue your personalized learning path." : "Tell us about yourself so we can personalize your learning experience.")}
-        </div>
 
-        {error && <div style={{ color: error.includes("link has been sent") ? 'var(--accent)' : 'var(--danger)', marginBottom: '16px', fontSize: '13px', textAlign: 'center' }}>{error}</div>}
-
-        <form onSubmit={handleSubmit}>
-          {!isLogin && !isForgotPassword && (
-            <div className="field-row">
-              <label className="field-label">Your Full Name</label>
-              <input 
-                type="text" 
-                placeholder="e.g. Ada Okonkwo" 
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required={!isLogin && !isForgotPassword}
-              />
+        {postSignupStep ? (
+          <>
+            <div className="onboard-title">Personalize Your Path</div>
+            <div className="onboard-sub">
+              Account created! Choose your starting level and goal so we can tailor your dashboard.
             </div>
-          )}
-
-          <div className="field-row">
-            <label className="field-label">Email</label>
-            <input 
-              type="email" 
-              placeholder="ada@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-
-          {!isForgotPassword && (
-            <div className="field-row">
-              <label className="field-label">Password</label>
-              <input 
-                type="password" 
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              {!isLogin && password && (
-                <div style={{ marginTop: '8px', display: 'flex', gap: '4px', height: '4px' }}>
-                  {[1, 2, 3, 4].map(i => (
-                    <div key={i} style={{ flex: 1, background: i <= strength ? strengthColors[strength] : 'var(--surface2)', borderRadius: '2px', transition: 'background 0.3s' }}></div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {!isLogin && !isForgotPassword && (
-            <div className="field-row">
-              <label className="field-label">Referral Code (Optional)</label>
-              <input 
-                type="text" 
-                placeholder="Friend's referral code"
-                value={referralCode}
-                onChange={(e) => setReferralCode(e.target.value)}
-              />
-            </div>
-          )}
-
-          {!isLogin && !isForgotPassword && (
-            <div className="two-col">
+            <form onSubmit={handleSavePreferences}>
               <div className="field-row">
-                <label className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Award size={14} /> Experience Level</label>
-                <select value={level} onChange={(e) => setLevel(e.target.value)}>
+                <label className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Award size={14} /> Experience Level
+                </label>
+                <select value={level} onChange={(e) => setLevel(e.target.value)} style={{ minHeight: '44px' }}>
                   <option value="Beginner">Beginner</option>
                   <option value="Intermediate">Intermediate</option>
                   <option value="Advanced">Advanced</option>
                 </select>
               </div>
               <div className="field-row">
-                <label className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Target size={14} /> Goal</label>
-                <select value={goal} onChange={(e) => setGoal(e.target.value)}>
+                <label className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Target size={14} /> Learning Goal
+                </label>
+                <select value={goal} onChange={(e) => setGoal(e.target.value)} style={{ minHeight: '44px' }}>
                   <option value="get a job">Get a Job</option>
                   <option value="build projects">Build Projects</option>
                   <option value="learn AI/ML">Learn AI/ML</option>
                   <option value="freelance">Freelance</option>
                 </select>
               </div>
+              <button type="submit" className="btn-primary" disabled={loading} style={{ minHeight: '44px', marginTop: '8px' }}>
+                {loading ? 'Saving...' : 'Continue to Dashboard'}
+              </button>
+              <button
+                type="button"
+                className="returning-btn"
+                onClick={() => navigate('/dashboard')}
+                style={{ marginTop: '12px', minHeight: '44px' }}
+              >
+                Skip for now
+              </button>
+            </form>
+          </>
+        ) : (
+          <>
+            <div className="onboard-title">{isForgotPassword ? "Reset Password" : (isLogin ? "Welcome Back" : "Create Your Account")}</div>
+            <div className="onboard-sub">
+              {isForgotPassword ? "Enter your email address to receive a password reset link." : (isLogin ? "Log in to continue your learning path." : "Start learning Python, Software Engineering, and AI.")}
             </div>
-          )}
 
-          {!isLogin && !isForgotPassword && (
-            <div className="field-row" style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginTop: '16px' }}>
-              <input 
-                type="checkbox" 
-                id="tos"
-                checked={tosAgreed}
-                onChange={(e) => setTosAgreed(e.target.checked)}
-                style={{ marginTop: '4px', cursor: 'pointer' }}
-              />
-              <label htmlFor="tos" style={{ fontSize: '13px', color: 'var(--text2)', cursor: 'pointer', lineHeight: 1.5 }}>
-                I agree to the <span style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Terms of Service</span> and <span style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Privacy Policy</span>.
-              </label>
+            {error && <div style={{ color: error.includes("link has been sent") ? 'var(--accent)' : 'var(--danger)', marginBottom: '16px', fontSize: '13px', textAlign: 'center' }}>{error}</div>}
+
+            {!isForgotPassword && (
+              <>
+                <button
+                  type="button"
+                  style={{
+                    width: '100%',
+                    minHeight: '44px',
+                    padding: '10px 14px',
+                    background: 'var(--surface2)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '8px',
+                    color: 'var(--text)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '10px',
+                    cursor: 'pointer',
+                    fontWeight: 600,
+                    fontSize: '14px'
+                  }}
+                >
+                  <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" style={{ width: '18px', height: '18px' }} />
+                  Continue with Google
+                </button>
+                <div className="divider" style={{ margin: '18px 0' }}>
+                  <hr /><span>{isLogin ? "or log in with email" : "or sign up with email"}</span><hr />
+                </div>
+              </>
+            )}
+
+            <form onSubmit={handleSubmit}>
+              {!isLogin && !isForgotPassword && (
+                <div className="field-row">
+                  <label className="field-label" htmlFor="signup-name">Full Name</label>
+                  <input 
+                    id="signup-name"
+                    type="text" 
+                    placeholder="e.g. Ada Okonkwo" 
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required={!isLogin && !isForgotPassword}
+                    style={{ minHeight: '44px' }}
+                  />
+                </div>
+              )}
+
+              <div className="field-row">
+                <label className="field-label" htmlFor="auth-email">Email Address</label>
+                <input 
+                  id="auth-email"
+                  type="email" 
+                  placeholder="ada@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  style={{ minHeight: '44px' }}
+                />
+              </div>
+
+              {!isForgotPassword && (
+                <div className="field-row">
+                  <label className="field-label" htmlFor="auth-password">Password</label>
+                  <input 
+                    id="auth-password"
+                    type="password" 
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    style={{ minHeight: '44px' }}
+                  />
+                  {!isLogin && password && (
+                    <div style={{ marginTop: '8px', display: 'flex', gap: '4px', height: '4px' }}>
+                      {[1, 2, 3, 4].map(i => (
+                        <div key={i} style={{ flex: 1, background: i <= strength ? strengthColors[strength] : 'var(--surface2)', borderRadius: '2px', transition: 'background 0.3s' }}></div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!isLogin && !isForgotPassword && (
+                <div className="field-row" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '12px', marginBottom: '16px' }}>
+                  <input 
+                    type="checkbox" 
+                    id="tos"
+                    checked={tosAgreed}
+                    onChange={(e) => setTosAgreed(e.target.checked)}
+                    style={{ width: '18px', height: '18px', minHeight: '18px', margin: 0, cursor: 'pointer', flexShrink: 0 }}
+                  />
+                  <label htmlFor="tos" style={{ fontSize: '12.5px', color: 'var(--text2)', cursor: 'pointer', lineHeight: 1.4 }}>
+                    I agree to the <span style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Terms of Service</span> and <span style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Privacy Policy</span>.
+                  </label>
+                </div>
+              )}
+
+              <button type="submit" className="btn-primary" disabled={loading} style={{ minHeight: '44px' }}>
+                {loading ? "Processing..." : (isForgotPassword ? "Send Reset Link" : (isLogin ? "Log In" : <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}><Rocket size={18} /> Create Account</span>))}
+              </button>
+
+              {!isLogin && !isForgotPassword && (
+                <div style={{ textAlign: 'center', marginTop: '12px' }}>
+                  {!showReferralInput ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowReferralInput(true)}
+                      style={{ background: 'none', border: 'none', color: 'var(--text2)', fontSize: '13px', cursor: 'pointer', textDecoration: 'underline', minHeight: '36px', padding: '4px 8px' }}
+                    >
+                      Have a referral code? (Optional)
+                    </button>
+                  ) : (
+                    <div className="field-row" style={{ textAlign: 'left', marginTop: '12px', marginBottom: 0 }}>
+                      <label className="field-label" htmlFor="referral-code">Referral Code (Optional)</label>
+                      <input 
+                        id="referral-code"
+                        type="text" 
+                        placeholder="Friend's referral code"
+                        value={referralCode}
+                        onChange={(e) => setReferralCode(e.target.value)}
+                        style={{ minHeight: '44px' }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+            </form>
+
+            {isLogin && !isForgotPassword && (
+              <div style={{ textAlign: 'center', marginTop: '16px' }}>
+                <a href="#" onClick={(e) => { e.preventDefault(); setIsForgotPassword(true); setError(''); }} style={{ color: 'var(--text-muted)', fontSize: '14px', textDecoration: 'none' }}>Forgot Password?</a>
+              </div>
+            )}
+
+            <div className="divider" style={{ margin: '18px 0' }}>
+              <hr /><span>{isForgotPassword ? "Or" : (isLogin ? "New here?" : "Already have an account?")}</span><hr />
             </div>
-          )}
-
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? "Processing..." : (isForgotPassword ? "Send Reset Link" : (isLogin ? "Login" : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}><Rocket size={18} /> Initialize My Learning Path</div>))}
-          </button>
-        </form>
-
-        {isLogin && !isForgotPassword && (
-          <div style={{ textAlign: 'center', marginTop: '16px' }}>
-            <a href="#" onClick={(e) => { e.preventDefault(); setIsForgotPassword(true); setError(''); }} style={{ color: 'var(--text-muted)', fontSize: '14px', textDecoration: 'none' }}>Forgot Password?</a>
-          </div>
-        )}
-
-        <div className="divider">
-          <hr /><span>{isForgotPassword ? "Or" : (isLogin ? "Or log in with" : "Or sign up with")}</span><hr />
-        </div>
-        
-        {!isForgotPassword && (
-          <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
-            <button type="button" style={{ flex: 1, padding: '12px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
-              <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" style={{ width: '18px' }} /> Google
+            
+            <button 
+              type="button"
+              className="returning-btn" 
+              style={{ minHeight: '44px' }}
+              onClick={() => { 
+                if (isForgotPassword) {
+                  setIsForgotPassword(false);
+                  setIsLogin(true);
+                } else {
+                  setIsLogin(!isLogin); 
+                }
+                setError(''); 
+              }}
+            >
+              {isForgotPassword ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}><ArrowLeft size={16} /> Back to Login</div> : (isLogin ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}><Sparkles size={16} /> Create a new account</div> : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}><LogIn size={16} /> Log in to existing account</div>)}
             </button>
-            <button type="button" style={{ flex: 1, padding: '12px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
-               <img src="https://www.svgrepo.com/show/512317/github-142.svg" alt="GitHub" style={{ width: '18px', filter: 'brightness(0) invert(1)' }} /> GitHub
-            </button>
-          </div>
+          </>
         )}
-
-        <div className="divider">
-          <hr /><span>{isForgotPassword ? "Or" : (isLogin ? "New here?" : "Already enrolled?")}</span><hr />
-        </div>
-        
-        <button 
-          className="returning-btn" 
-          onClick={() => { 
-            if (isForgotPassword) {
-              setIsForgotPassword(false);
-              setIsLogin(true);
-              setOldPassword('');
-            } else {
-              setIsLogin(!isLogin); 
-            }
-            setError(''); 
-          }}
-        >
-          {isForgotPassword ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}><ArrowLeft size={16} /> Back to Login</div> : (isLogin ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}><Sparkles size={16} /> Create a new account</div> : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}><LogIn size={16} /> Continue where I left off</div>)}
-        </button>
       </div>
     </div>
   );
