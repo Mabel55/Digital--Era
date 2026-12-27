@@ -183,6 +183,7 @@ class ForumCommentResponse(ForumCommentBase):
     thread_id: int
     user_id: int
     author_name: Optional[str] = None
+    upvotes: int = 0
     created_at: datetime
 
     class Config:

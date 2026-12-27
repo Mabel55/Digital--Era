@@ -122,6 +122,34 @@ def _run_background_evaluation(interaction_log_id: int):
         db.close()
 
 
+@router.get("/history")
+def get_chat_history(
+    limit: int = 30,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """Return the user's most recent AI Tutor messages in chronological order."""
+    try:
+        rows = list(reversed(
+            db.query(models.ChatMessage)
+            .filter(models.ChatMessage.user_id == current_user.id)
+            .order_by(models.ChatMessage.timestamp.desc())
+            .limit(min(max(limit, 1), 100))
+            .all()
+        ))
+        return [
+            {
+                "sender": "user" if r.role == "user" else "ai",
+                "text": r.content,
+                "timestamp": r.timestamp.isoformat() if r.timestamp else None
+            }
+            for r in rows
+        ]
+    except Exception as e:
+        print(f"[AI History Warning] {e}")
+        return []
+
+
 @router.post("/chat")
 @limiter.limit("50/day")
 def chat_orchestrated(

@@ -50,7 +50,7 @@ const LessonDiscussion = ({ lessonName }) => {
   const addComment = async (threadId) => {
     const commentContent = newComment[threadId];
     if (!commentContent || !commentContent.trim()) return;
-    
+
     try {
       const res = await fetch(`/forum/${threadId}/comments`, {
         method: 'POST',
@@ -69,8 +69,21 @@ const LessonDiscussion = ({ lessonName }) => {
     }
   };
 
-  const handleUpvote = (commentId) => {
+  const handleUpvote = async (commentId) => {
     setUpvotes(prev => ({ ...prev, [commentId]: (prev[commentId] || 0) + 1 }));
+    if (!token) return;
+    try {
+      const res = await fetch(`/forum/comments/${commentId}/upvote`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setUpvotes(prev => ({ ...prev, [commentId]: data.upvotes }));
+      }
+    } catch (e) {
+      console.error("Failed to upvote comment", e);
+    }
   };
 
   return (
@@ -83,14 +96,14 @@ const LessonDiscussion = ({ lessonName }) => {
       </p>
 
       <div style={{ display: 'flex', gap: '10px', marginBottom: '30px' }}>
-        <input 
-          type="text" 
+        <input
+          type="text"
           value={newThreadTitle}
           onChange={(e) => setNewThreadTitle(e.target.value)}
           placeholder="Start a new discussion thread..."
           style={{ flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--surface2)', color: 'var(--text)' }}
         />
-        <button 
+        <button
           onClick={createThread}
           style={{ padding: '10px 20px', background: 'var(--accent)', color: 'black', fontWeight: 'bold', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
         >
@@ -107,7 +120,7 @@ const LessonDiscussion = ({ lessonName }) => {
                 <User size={14} /> {thread.author_name || 'Anonymous'}
               </div>
             </div>
-            
+
             {/* Comments */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px', paddingLeft: '16px', borderLeft: '2px solid var(--border)' }}>
               {thread.comments?.map(c => (
@@ -116,11 +129,11 @@ const LessonDiscussion = ({ lessonName }) => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--accent)', fontWeight: 'bold' }}>
                       <User size={12} /> {c.author_name || 'Anonymous'}
                     </div>
-                    <button 
+                    <button
                       onClick={() => handleUpvote(c.id)}
                       style={{ background: 'transparent', border: 'none', color: 'var(--text3)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
                     >
-                      <ThumbsUp size={12} color={upvotes[c.id] ? 'var(--accent)' : 'currentColor'} /> {upvotes[c.id] || 0}
+                      <ThumbsUp size={12} color={(upvotes[c.id] ?? c.upvotes ?? 0) > 0 ? 'var(--accent)' : 'currentColor'} /> {upvotes[c.id] ?? c.upvotes ?? 0}
                     </button>
                   </div>
                   <div style={{ color: 'var(--text)' }}>{c.content}</div>
@@ -130,14 +143,14 @@ const LessonDiscussion = ({ lessonName }) => {
 
             {/* Add Comment */}
             <div style={{ display: 'flex', gap: '10px' }}>
-              <input 
-                type="text" 
+              <input
+                type="text"
                 value={newComment[thread.id] || ''}
                 onChange={(e) => setNewComment({ ...newComment, [thread.id]: e.target.value })}
                 placeholder="Reply..."
                 style={{ flex: 1, padding: '8px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)' }}
               />
-              <button 
+              <button
                 onClick={() => addComment(thread.id)}
                 style={{ padding: '8px 16px', background: 'var(--accent2)', color: 'white', fontWeight: 'bold', border: 'none', borderRadius: '6px', cursor: 'pointer' }}
               >

@@ -143,6 +143,7 @@ class ForumComment(Base):
     thread_id = Column(Integer, ForeignKey("forum_threads.id"))
     user_id = Column(Integer, ForeignKey("users.id"))
     content = Column(Text, nullable=False)
+    upvotes = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
     
     thread = relationship("ForumThread", back_populates="comments")

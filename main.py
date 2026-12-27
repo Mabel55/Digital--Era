@@ -66,6 +66,17 @@ def safe_init_db():
                         except Exception as sub_err:
                             conn.rollback()
                             print(f"[Migration Info] subscriptions.{col_name}: {sub_err}")
+
+            if 'forum_comments' in tables:
+                fc_cols = [c['name'] for c in insp.get_columns('forum_comments')]
+                if 'upvotes' not in fc_cols:
+                    try:
+                        conn.execute(text("ALTER TABLE forum_comments ADD COLUMN upvotes INTEGER DEFAULT 0"))
+                        conn.commit()
+                        print("[Migration] Added forum_comments.upvotes")
+                    except Exception as fc_err:
+                        conn.rollback()
+                        print(f"[Migration Info] forum_comments.upvotes: {fc_err}")
     except Exception as e:
         print(f"[Safe DB Init Info] {e}")
 
@@ -151,11 +162,11 @@ def setup_db_tables(current_user: models.User = Depends(get_current_user)):
 def migrate_db(key: str = ""):
     """
     Run safe ALTER TABLE migrations to add missing columns.
-    Secured by a secret key (no auth needed since auth may be broken).
-    Usage: GET /api/migrate-db?key=mabel-digital-era-2026
+    Secured by ADMIN_BOOTSTRAP_KEY environment variable.
     """
-    if key != "mabel-digital-era-2026":
-        raise HTTPException(status_code=403, detail="Invalid key")
+    expected_key = os.getenv("ADMIN_BOOTSTRAP_KEY", "").strip()
+    if not expected_key or key != expected_key:
+        raise HTTPException(status_code=403, detail="Invalid or unconfigured bootstrap key")
     
     results = []
     try:
@@ -186,11 +197,11 @@ def migrate_db(key: str = ""):
 @app.get("/api/admin/promote")
 def promote_admin(email: str = "", key: str = "", db: Session = Depends(get_db)):
     """
-    Promote an account to admin role using the secure admin key.
-    Usage: GET /api/admin/promote?email=your_email@gmail.com&key=mabel-digital-era-2026
+    Promote an account to admin role using ADMIN_BOOTSTRAP_KEY environment variable.
     """
-    if key != "mabel-digital-era-2026":
-        raise HTTPException(status_code=403, detail="Invalid key")
+    expected_key = os.getenv("ADMIN_BOOTSTRAP_KEY", "").strip()
+    if not expected_key or key != expected_key:
+        raise HTTPException(status_code=403, detail="Invalid or unconfigured bootstrap key")
     if not email:
         raise HTTPException(status_code=400, detail="Email parameter is required")
         

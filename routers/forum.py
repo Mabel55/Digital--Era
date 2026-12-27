@@ -62,3 +62,13 @@ def add_comment(thread_id: int, comment: schemas.ForumCommentCreate, db: Session
     db.refresh(db_comment)
     db_comment.author_name = current_user.full_name
     return db_comment
+
+# 4. Upvote a comment
+@router.post("/comments/{comment_id}/upvote")
+def upvote_comment(comment_id: int, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
+    comment = db.query(models.ForumComment).filter(models.ForumComment.id == comment_id).first()
+    if not comment:
+        raise HTTPException(status_code=404, detail="Comment not found")
+    comment.upvotes = (comment.upvotes or 0) + 1
+    db.commit()
+    return {"id": comment.id, "upvotes": comment.upvotes}

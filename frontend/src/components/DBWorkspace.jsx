@@ -11,7 +11,7 @@ const DBWorkspace = () => {
   const { courseId } = useParams();
   const navigate = useNavigate();
   const { token, user, subscription, refreshUser } = useAuth();
-  
+
   const [course, setCourse] = useState(null);
   const [lessons, setLessons] = useState([]);
   const [currentLessonIdx, setCurrentLessonIdx] = useState(0);
@@ -28,12 +28,12 @@ const DBWorkspace = () => {
   const [persona, setPersona] = useState('study_buddy');
   const [showCelebration, setShowCelebration] = useState(false);
   const [showCertModal, setShowCertModal] = useState(false);
-  
+
   // AI Limits State
   const isUserAdmin = user?.role === 'admin' || user?.role === 'teacher' || (user?.email && user.email.toLowerCase() === 'nasaadanna@gmail.com');
   const isPro = Boolean(subscription?.is_pro) || isUserAdmin;
   const [aiUsage, setAiUsage] = useState({ remaining: -1, limit: -1, isLimited: false });
-  
+
   const chatEndRef = useRef(null);
 
   useEffect(() => {
@@ -46,7 +46,7 @@ const DBWorkspace = () => {
       if (cRes.ok) {
         const cData = await cRes.json();
         setCourse(cData);
-        
+
         const lRes = await fetch(`/courses/${courseId}/lessons`);
         if (lRes.ok) {
           const lData = await lRes.json();
@@ -59,7 +59,7 @@ const DBWorkspace = () => {
           }
         }
       }
-    } catch(e) {
+    } catch (e) {
       console.error(e);
     }
   };
@@ -91,9 +91,21 @@ const DBWorkspace = () => {
 
   useEffect(() => {
     if (course) {
-      setMessages([
-        { sender: 'ai', text: `Hi ${user?.full_name?.split(' ')?.[0] || 'there'}! I'm your AI Tutor for **${course.title}**. Ask me anything!` }
-      ]);
+      const welcomeMsg = { sender: 'ai', text: `Hi ${user?.full_name?.split(' ')?.[0] || 'there'}! I'm your AI Tutor for **${course.title}**. Ask me anything!` };
+      setMessages([welcomeMsg]);
+      const activeToken = token || localStorage.getItem('token');
+      if (activeToken && navigator.onLine) {
+        fetch('/api/v2/ai/history?limit=20', {
+          headers: { 'Authorization': `Bearer ${activeToken}` }
+        })
+          .then(r => r.ok ? r.json() : [])
+          .then(hist => {
+            if (Array.isArray(hist) && hist.length > 0) {
+              setMessages([welcomeMsg, ...hist.filter(m => m.text && !m.text.includes('technical issue connecting to my brain'))]);
+            }
+          })
+          .catch(() => { });
+      }
     }
   }, [course]);
 
@@ -105,7 +117,7 @@ const DBWorkspace = () => {
     setCurrentLessonIdx(idx);
     try {
       localStorage.setItem(`de_last_db_lesson_${courseId}`, idx.toString());
-    } catch (e) {}
+    } catch (e) { }
     const lesson = lessonList[idx];
     if (!lesson) return;
     setCode('# Write your code here\n');
@@ -119,22 +131,22 @@ const DBWorkspace = () => {
     setTerminalOutput('Evaluating...');
     setTerminalClass('');
     setHasError(false);
-    
+
     const lesson = lessons[currentLessonIdx];
     if (!lesson) return;
-    
+
     const activeToken = token || localStorage.getItem('token');
     try {
       const res = await fetch(`/lessons/${lesson.id}/submit`, {
         method: "POST",
-        headers: { 
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${activeToken}` 
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${activeToken}`
         },
         body: JSON.stringify({ code })
       });
       const data = await res.json();
-      
+
       if (!res.ok) {
         setTerminalOutput(`Error: ${data.detail}`);
         setTerminalClass('error');
@@ -144,25 +156,25 @@ const DBWorkspace = () => {
         const codeHasError = !data.passed;
         setTerminalClass(codeHasError ? 'error' : 'success');
         setHasError(codeHasError);
-        
+
         if (!codeHasError) {
           if (activeToken) {
             try {
               const isLastLesson = currentLessonIdx >= lessons.length - 1;
               const progressRes = await fetch('/users/me/progress', {
                 method: 'POST',
-                headers: { 
+                headers: {
                   'Content-Type': 'application/json',
-                  'Authorization': `Bearer ${activeToken}` 
+                  'Authorization': `Bearer ${activeToken}`
                 },
-                body: JSON.stringify({ 
-                  course_name: course.title, 
+                body: JSON.stringify({
+                  course_name: course.title,
                   lesson_id: lesson.id,
                   total_lessons: lessons.length,
                   is_completed: isLastLesson
                 })
               });
-              
+
               if (progressRes.ok) {
                 const userData = await progressRes.json();
                 setTerminalOutput(prev => prev + `\n\nLesson Passed! +10 XP Awarded! You are now level: ${userData.level}`);
@@ -219,7 +231,7 @@ const DBWorkspace = () => {
     setMessages(prev => [...prev, { sender: 'user', text: userMsg }]);
     if (!directMessage) setChatInput('');
     setIsTyping(true);
-    
+
     const currentLesson = lessons[currentLessonIdx];
     const activeToken = token || localStorage.getItem('token');
 
@@ -235,9 +247,9 @@ const DBWorkspace = () => {
       };
       const res = await fetch(`/api/v2/ai/chat`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${activeToken}` 
+          'Authorization': `Bearer ${activeToken}`
         },
         body: JSON.stringify({
           message: userMsg,
@@ -249,20 +261,20 @@ const DBWorkspace = () => {
           lesson_context: liveContext,
         })
       });
-      
+
       if (res.status === 429) {
-         setMessages(prev => [...prev, { sender: 'ai', text: "You've reached your daily AI limit. Please upgrade to Pro." }]);
-         setAiUsage(prev => ({ ...prev, remaining: 0 }));
-         return;
+        setMessages(prev => [...prev, { sender: 'ai', text: "You've reached your daily AI limit. Please upgrade to Pro." }]);
+        setAiUsage(prev => ({ ...prev, remaining: 0 }));
+        return;
       }
-      
+
       const data = await res.json();
-      setMessages(prev => [...prev, { 
-        sender: 'ai', 
+      setMessages(prev => [...prev, {
+        sender: 'ai',
         text: data.answer || data.response || data.detail || "No response",
         thought_process: data.metadata?.thought_process
       }]);
-      
+
       // Update remaining messages if provided
       if (data.remaining_messages !== undefined && data.daily_limit !== undefined) {
         setAiUsage({
@@ -279,7 +291,7 @@ const DBWorkspace = () => {
   };
 
   if (!course || lessons.length === 0) {
-    return <div style={{color:'white', padding: '20px'}}>Loading Live Course...</div>;
+    return <div style={{ color: 'white', padding: '20px' }}>Loading Live Course...</div>;
   }
 
   const lesson = lessons[currentLessonIdx];
@@ -316,8 +328,8 @@ const DBWorkspace = () => {
               {currentLessonIdx < lessons.length - 1 ? 'Next Lesson' : 'Finish Course'}
             </button>
           ) : (
-            <button 
-              className="btn-submit" 
+            <button
+              className="btn-submit"
               onClick={() => navigate('/pricing')}
               style={{ background: 'linear-gradient(135deg, #00e5a0, #00bcd4)', color: '#0d0f14', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
@@ -341,13 +353,13 @@ const DBWorkspace = () => {
               The first 3 lessons of Beginner courses are free. Upgrade to Digital Era Pro to unlock the full course, interactive practice, auto-grading, and earn your verified certificate.
             </p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-              <button 
+              <button
                 onClick={() => navigate('/pricing')}
                 style={{ padding: '12px 28px', background: 'linear-gradient(135deg, #00e5a0, #00bcd4)', color: '#0d0f14', fontWeight: 'bold', border: 'none', borderRadius: '100px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
               >
                 <Crown size={18} /> View Pro Plans
               </button>
-              <button 
+              <button
                 onClick={() => loadLesson(0)}
                 style={{ padding: '12px 24px', background: 'transparent', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '100px', cursor: 'pointer' }}
               >
@@ -361,7 +373,7 @@ const DBWorkspace = () => {
           <div className="story-card" style={{ maxWidth: '800px', width: '100%', background: 'var(--surface)', padding: '60px', borderRadius: '16px', border: '1px solid var(--border)', boxShadow: '0 20px 60px rgba(0,0,0,0.5)', animation: 'slideUp 0.5s ease' }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '32px', color: 'var(--accent)', marginBottom: '24px' }}>{lesson.title}</h1>
             <div className="exercise-body story-body" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(marked(lesson.content || "No content")) }} style={{ fontSize: '16px', lineHeight: '1.8', color: 'var(--text)', marginBottom: '40px' }}></div>
-            <button 
+            <button
               onClick={() => setShowStory(false)}
               className="btn-submit"
               style={{ width: '100%', padding: '16px', fontSize: '18px', display: 'flex', justifyContent: 'center', gap: '10px' }}
@@ -385,7 +397,7 @@ const DBWorkspace = () => {
 
           {/* Middle Panel - Editor & Terminal */}
           <div className="ws-editor-panel">
-              <div className="editor-toolbar">
+            <div className="editor-toolbar">
               <div className="file-tab"><div className="dot"></div> solution.py</div>
             </div>
             <div style={{ flex: 1, minHeight: 0 }}>
@@ -420,8 +432,8 @@ const DBWorkspace = () => {
               <div className="ai-info" style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div className="ai-name">Mabel Tutor</div>
-                  <select 
-                    value={persona} 
+                  <select
+                    value={persona}
                     onChange={e => setPersona(e.target.value)}
                     style={{ background: 'var(--bg-lighter)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', fontSize: '11px', padding: '2px 4px', marginRight: '10px' }}
                   >
@@ -455,7 +467,7 @@ const DBWorkspace = () => {
               )}
               <div ref={chatEndRef}></div>
             </div>
-            
+
             {/* AI Limits Banner */}
             {aiUsage.isLimited && !isPro && (
               <div style={{
@@ -464,23 +476,23 @@ const DBWorkspace = () => {
                 color: aiUsage.remaining === 0 ? 'var(--danger)' : 'var(--accent3)',
                 borderTop: '1px solid var(--border)'
               }}>
-                {aiUsage.remaining === 0 
+                {aiUsage.remaining === 0
                   ? "Daily AI limit reached. Upgrade to Pro for unlimited."
                   : `${aiUsage.remaining} free AI messages remaining today.`
                 }
-                <span 
-                  onClick={() => navigate('/pricing')} 
+                <span
+                  onClick={() => navigate('/pricing')}
                   style={{ fontWeight: 'bold', marginLeft: '6px', cursor: 'pointer', textDecoration: 'underline' }}
                 >
                   Upgrade
                 </span>
               </div>
             )}
-            
+
             <form className="chat-input-row" onSubmit={sendChat}>
-              <textarea 
-                className="chat-textarea" 
-                placeholder={aiUsage.isLimited && aiUsage.remaining === 0 && !isPro ? "Limit reached..." : "Ask for help..."} 
+              <textarea
+                className="chat-textarea"
+                placeholder={aiUsage.isLimited && aiUsage.remaining === 0 && !isPro ? "Limit reached..." : "Ask for help..."}
                 value={chatInput}
                 onChange={e => setChatInput(e.target.value)}
                 disabled={aiUsage.isLimited && aiUsage.remaining === 0 && !isPro}
@@ -491,8 +503,8 @@ const DBWorkspace = () => {
                   }
                 }}
               />
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 className="chat-send-btn"
                 disabled={aiUsage.isLimited && aiUsage.remaining === 0 && !isPro}
               >
@@ -505,8 +517,8 @@ const DBWorkspace = () => {
 
       {/* Course Completion Celebration */}
       {showCelebration && (
-        <div 
-          className="celebration-overlay" 
+        <div
+          className="celebration-overlay"
           onClick={() => { setShowCelebration(false); navigate('/'); }}
           role="dialog"
           aria-modal="true"
@@ -519,22 +531,22 @@ const DBWorkspace = () => {
               Congratulations! You've finished <strong>{course.title}</strong>. Keep the momentum going!
             </div>
             <div className="celebration-actions">
-              <button 
-                className="btn-primary" 
+              <button
+                className="btn-primary"
                 style={{ padding: '12px 28px', borderRadius: '100px', width: 'auto', background: 'linear-gradient(135deg, #00e5a0, #00bcd4)', color: '#0d0f14', fontWeight: 'bold' }}
                 onClick={() => { setShowCelebration(false); setShowCertModal(true); }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Trophy size={18} /> View Certificate</div>
               </button>
-              <button 
-                className="btn-primary" 
+              <button
+                className="btn-primary"
                 style={{ padding: '12px 28px', borderRadius: '100px', width: 'auto' }}
                 onClick={() => { setShowCelebration(false); navigate('/'); }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Home size={18} /> Back to Dashboard</div>
               </button>
-              <button 
-                className="returning-btn" 
+              <button
+                className="returning-btn"
                 style={{ padding: '12px 28px', borderRadius: '100px', width: 'auto' }}
                 onClick={() => { setShowCelebration(false); loadLesson(0); }}
               >

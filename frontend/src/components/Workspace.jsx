@@ -55,12 +55,12 @@ const Workspace = () => {
   const [mobileTab, setMobileTab] = useState('exercise'); // 'exercise', 'editor', 'chat' for mobile
   const [executionTime, setExecutionTime] = useState(0);
   const [outputTab, setOutputTab] = useState('terminal'); // 'terminal' | 'preview'
-  
+
   // AI Limits State
   const isUserAdmin = user?.role === 'admin' || user?.role === 'teacher' || (user?.email && user.email.toLowerCase() === 'nasaadanna@gmail.com');
   const isPro = Boolean(subscription?.is_pro) || isUserAdmin;
   const [aiUsage, setAiUsage] = useState({ remaining: -1, limit: -1, isLimited: false });
-  
+
   const chatEndRef = useRef(null);
   const editorRef = useRef(null);
 
@@ -73,7 +73,7 @@ const Workspace = () => {
     const fetchTranslations = async () => {
       const lesson = manifest?.lessons?.[currentLessonIdx];
       if (!lesson) return;
-      
+
       const lang = i18n.language || 'en';
       // ★ Data Saver: skip translation API calls to save data
       if (lang === 'en' || lang.startsWith('en') || dataSaver) {
@@ -87,7 +87,7 @@ const Workspace = () => {
         const token = localStorage.getItem('token');
         const headers = { 'Content-Type': 'application/json' };
         if (token) headers['Authorization'] = `Bearer ${token}`;
-        
+
         // Translate Theory
         const theoryRes = await fetch('/translate', {
           method: 'POST',
@@ -105,7 +105,7 @@ const Workspace = () => {
         });
         const instData = await instRes.json();
         setTranslatedInstructions(instData.translated_text || lesson.instructions);
-        
+
       } catch (err) {
         console.error("Translation error", err);
         setTranslatedTheory(lesson.theory);
@@ -121,7 +121,7 @@ const Workspace = () => {
   // ★ Pyodide loader — extracted so it can be called on-demand in data saver mode
   const loadPyodideRuntime = useCallback(async () => {
     if (pyodide) return pyodide; // Already loaded
-    
+
     return new Promise((resolve, reject) => {
       if (document.getElementById('pyodide-script') && window.loadPyodide) {
         // Script already added, just initialize
@@ -140,7 +140,7 @@ const Workspace = () => {
       script.id = 'pyodide-script';
       script.async = true;
       document.body.appendChild(script);
-      
+
       script.onload = async () => {
         try {
           const pyodideInstance = await window.loadPyodide({
@@ -173,19 +173,19 @@ const Workspace = () => {
     if (c.includes('css') || c.includes('tailwind') || c.includes('flexbox') || c.includes('grid &') || c.includes('styling')) return 'css';
 
     // 3. SQL & Database courses
-    if (c.includes('sql') || c.includes('database') || c.includes('selects') || c.includes('filtering data') || 
-        c.includes('basic joins') || c.includes('aggregations') || c.includes('subqueries') || 
-        c.includes('indexing') || c.includes('transactions')) return 'sql';
+    if (c.includes('sql') || c.includes('database') || c.includes('selects') || c.includes('filtering data') ||
+      c.includes('basic joins') || c.includes('aggregations') || c.includes('subqueries') ||
+      c.includes('indexing') || c.includes('transactions')) return 'sql';
 
     // 4. JavaScript & Frontend frameworks
-    if (c.includes('javascript') || c.includes('react') || c.includes('vue') || c.includes('next.js') || 
-        c.includes('typescript') || c.includes('node') || c.includes('express') || c.includes('frontend') || 
-        c.startsWith('js ') || c.includes('js basics') || c.includes('web animations') || 
-        c.includes('frontend testing') || c.includes('state management') || c.includes('hooks masterclass')) return 'javascript';
+    if (c.includes('javascript') || c.includes('react') || c.includes('vue') || c.includes('next.js') ||
+      c.includes('typescript') || c.includes('node') || c.includes('express') || c.includes('frontend') ||
+      c.startsWith('js ') || c.includes('js basics') || c.includes('web animations') ||
+      c.includes('frontend testing') || c.includes('state management') || c.includes('hooks masterclass')) return 'javascript';
 
     // 5. C programming
-    if (c.includes('c syntax') || c.includes('pointers') || c.includes('strings in c') || 
-        c.includes('structs & unions') || c.includes('dynamic memory') || c.includes('c programming')) return 'c';
+    if (c.includes('c syntax') || c.includes('pointers') || c.includes('strings in c') ||
+      c.includes('structs & unions') || c.includes('dynamic memory') || c.includes('c programming')) return 'c';
 
     // 6. Go programming
     if (c.startsWith('go ') || c.includes('goroutines') || c.includes('golang')) return 'go';
@@ -248,16 +248,16 @@ const Workspace = () => {
     // Check localStorage first for instant synchronous resume
     const localSaved = localStorage.getItem(`de_last_lesson_${courseName}`);
     const localIdx = localSaved !== null ? parseInt(localSaved, 10) : 0;
-    
+
     // Server progress from user profile
     const serverProgress = user?.progress?.[courseName]?.completed_lessons;
-    
+
     // Determine the highest known completed/saved lesson
     let targetIdx = localIdx;
     if (typeof serverProgress === 'number' && serverProgress > targetIdx) {
       targetIdx = serverProgress;
     }
-    
+
     targetIdx = Math.min(Math.max(0, targetIdx), manifest.lessons.length - 1);
 
     if (!hasLoadedLessonRef.current) {
@@ -270,15 +270,27 @@ const Workspace = () => {
           const cachedIdx = Math.min(cached.completedLessons, manifest.lessons.length - 1);
           loadLesson(cachedIdx);
         }
-      }).catch(() => {});
+      }).catch(() => { });
     } else if (typeof serverProgress === 'number' && serverProgress > currentLessonIdx) {
       // If user profile finishes loading with higher progress than current lesson, jump forward
       loadLesson(Math.min(serverProgress, manifest.lessons.length - 1));
     }
-    
-    setMessages([
-      { sender: 'ai', text: `Hi ${user?.full_name?.split(' ')?.[0] || 'there'}! I'm your AI Tutor for **${courseName}**. Ask me anything!` }
-    ]);
+
+    const welcomeMsg = { sender: 'ai', text: `Hi ${user?.full_name?.split(' ')?.[0] || 'there'}! I'm your AI Tutor for **${courseName}**. Ask me anything!` };
+    setMessages([welcomeMsg]);
+    const activeToken = token || localStorage.getItem('token');
+    if (activeToken && navigator.onLine) {
+      fetch('/api/v2/ai/history?limit=20', {
+        headers: { 'Authorization': `Bearer ${activeToken}` }
+      })
+        .then(r => r.ok ? r.json() : [])
+        .then(hist => {
+          if (Array.isArray(hist) && hist.length > 0) {
+            setMessages([welcomeMsg, ...hist.filter(m => m.text && !m.text.includes('technical issue connecting to my brain'))]);
+          }
+        })
+        .catch(() => { });
+    }
   }, [courseName, manifest, user?.progress]);
 
   useEffect(() => {
@@ -316,13 +328,13 @@ const Workspace = () => {
     setCurrentLessonIdx(idx);
     try {
       localStorage.setItem(`de_last_lesson_${courseName}`, idx.toString());
-    } catch (e) {}
+    } catch (e) { }
     const lesson = manifest.lessons[idx];
-    
+
     // Load from localStorage if exists, otherwise starter code
     const savedCode = localStorage.getItem(getStorageKey(idx));
     setCode(savedCode || lesson.starterCode || '');
-    
+
     setTerminalOutput('');
     setActiveTab('theory');
     setSelectedOption(null);
@@ -353,7 +365,7 @@ const Workspace = () => {
       if (activeTab === 'theory') setActiveTab('instructions');
     } else {
       sendChat(null, "I need more help with this lesson. Can you give me another hint?");
-      if(window.innerWidth <= 768) setMobileTab('chat');
+      if (window.innerWidth <= 768) setMobileTab('chat');
     }
   };
 
@@ -369,37 +381,37 @@ const Workspace = () => {
 
     const token = localStorage.getItem('token');
     if (token && navigator.onLine) {
-        try {
-            const isLastLesson = manifest?.lessons && currentLessonIdx >= manifest.lessons.length - 1;
-            const progressRes = await fetch('/users/me/progress', {
-                method: 'POST',
-                headers: { 
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}` 
-                },
-                body: JSON.stringify({ 
-                course_name: courseName, 
-                lesson_index: currentLessonIdx,
-                total_lessons: manifest?.lessons?.length || 1,
-                is_completed: isLastLesson
-                })
-            });
-            
-            if (progressRes.ok) {
-                const userData = await progressRes.json();
-                if (userData && userData.level) {
-                    setTerminalOutput(prev => prev + `\n\nLesson Passed! +10 XP Awarded! You are now level: ${userData.level}`);
-                }
-                if (isLastLesson && refreshUser) refreshUser();
-            }
-        } catch (e) {
-            // Server unreachable — progress is safely queued in IndexedDB
-            console.log('[Offline] Server unreachable, progress saved locally.');
-            setTerminalOutput(prev => prev + `\n\nLesson Passed! Progress saved locally — will sync when you're back online.`);
+      try {
+        const isLastLesson = manifest?.lessons && currentLessonIdx >= manifest.lessons.length - 1;
+        const progressRes = await fetch('/users/me/progress', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            course_name: courseName,
+            lesson_index: currentLessonIdx,
+            total_lessons: manifest?.lessons?.length || 1,
+            is_completed: isLastLesson
+          })
+        });
+
+        if (progressRes.ok) {
+          const userData = await progressRes.json();
+          if (userData && userData.level) {
+            setTerminalOutput(prev => prev + `\n\nLesson Passed! +10 XP Awarded! You are now level: ${userData.level}`);
+          }
+          if (isLastLesson && refreshUser) refreshUser();
         }
+      } catch (e) {
+        // Server unreachable — progress is safely queued in IndexedDB
+        console.log('[Offline] Server unreachable, progress saved locally.');
+        setTerminalOutput(prev => prev + `\n\nLesson Passed! Progress saved locally — will sync when you're back online.`);
+      }
     } else if (!navigator.onLine) {
-        // Fully offline — inform user their progress is safe
-        setTerminalOutput(prev => prev + `\n\nLesson Passed! You're offline — progress saved locally and will sync automatically.`);
+      // Fully offline — inform user their progress is safe
+      setTerminalOutput(prev => prev + `\n\nLesson Passed! You're offline — progress saved locally and will sync automatically.`);
     }
   };
 
@@ -408,7 +420,7 @@ const Workspace = () => {
     setTerminalOutput('Executing...');
     setTerminalClass('');
     setHasError(false);
-    
+
     const lang = determineLanguage();
     const lesson = manifest.lessons[currentLessonIdx];
     let fullCode = code;
@@ -419,7 +431,7 @@ const Workspace = () => {
         fullCode = code + "\n\n" + lesson.testCode;
       }
     }
-    
+
     const startTime = performance.now();
 
     try {
@@ -559,33 +571,33 @@ const Workspace = () => {
           return;
         }
       }
-      
+
       // 2. JAVASCRIPT CLIENT-SIDE
       if (lang === 'javascript') {
         try {
-            // Run JS in a sandboxed iframe to prevent access to parent page
-            const result = await new Promise((resolve, reject) => {
-              const iframe = document.createElement('iframe');
-              iframe.sandbox = 'allow-scripts';
-              iframe.style.display = 'none';
-              document.body.appendChild(iframe);
+          // Run JS in a sandboxed iframe to prevent access to parent page
+          const result = await new Promise((resolve, reject) => {
+            const iframe = document.createElement('iframe');
+            iframe.sandbox = 'allow-scripts';
+            iframe.style.display = 'none';
+            document.body.appendChild(iframe);
 
-              const timeout = setTimeout(() => {
+            const timeout = setTimeout(() => {
+              document.body.removeChild(iframe);
+              reject(new Error('Execution timed out (5s limit)'));
+            }, 5000);
+
+            window.addEventListener('message', function handler(e) {
+              if (e.source === iframe.contentWindow) {
+                clearTimeout(timeout);
+                window.removeEventListener('message', handler);
                 document.body.removeChild(iframe);
-                reject(new Error('Execution timed out (5s limit)'));
-              }, 5000);
+                if (e.data.error) reject(new Error(e.data.error));
+                else resolve(e.data.logs || 'No output.');
+              }
+            });
 
-              window.addEventListener('message', function handler(e) {
-                if (e.source === iframe.contentWindow) {
-                  clearTimeout(timeout);
-                  window.removeEventListener('message', handler);
-                  document.body.removeChild(iframe);
-                  if (e.data.error) reject(new Error(e.data.error));
-                  else resolve(e.data.logs || 'No output.');
-                }
-              });
-
-              const sandboxedCode = `
+            const sandboxedCode = `
                 <script>
                   try {
                     const __logs = [];
@@ -597,15 +609,15 @@ const Workspace = () => {
                   }
                 <\/script>
               `;
-              iframe.srcdoc = sandboxedCode;
-            });
-            setTerminalOutput(result || "No output.");
-            setTerminalClass('success');
-            triggerProgressUpdate();
+            iframe.srcdoc = sandboxedCode;
+          });
+          setTerminalOutput(result || "No output.");
+          setTerminalClass('success');
+          triggerProgressUpdate();
         } catch (err) {
-            setTerminalOutput(err.toString());
-            setTerminalClass('error');
-            setHasError(true);
+          setTerminalOutput(err.toString());
+          setTerminalClass('error');
+          setHasError(true);
         }
         setIsRunning(false);
         return;
@@ -618,7 +630,7 @@ const Workspace = () => {
         body: JSON.stringify({ code: fullCode, language: lang })
       });
       const data = await res.json();
-      
+
       if (!res.ok) {
         setTerminalOutput(`Error: ${data.detail}`);
         setTerminalClass('error');
@@ -628,7 +640,7 @@ const Workspace = () => {
         const codeHasError = data.output.toLowerCase().includes('error') || data.exit_code !== 0 || data.output.toLowerCase().includes('traceback');
         setTerminalClass(codeHasError ? 'error' : 'success');
         setHasError(codeHasError);
-        
+
         if (!codeHasError) {
           triggerProgressUpdate();
         }
@@ -651,7 +663,7 @@ const Workspace = () => {
   const handleAIReview = () => {
     const prompt = `Please review my code and give me feedback on best practices, optimizations, and any potential issues:\n\n\`\`\`${determineLanguage()}\n${code}\n\`\`\``;
     sendChat(null, prompt);
-    if(window.innerWidth <= 768) setMobileTab('chat');
+    if (window.innerWidth <= 768) setMobileTab('chat');
   };
 
   const handleQuizSubmit = async () => {
@@ -665,8 +677,8 @@ const Workspace = () => {
           const progressRes = await fetch('/users/me/progress', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify({ 
-              course_name: courseName, 
+            body: JSON.stringify({
+              course_name: courseName,
               lesson_index: currentLessonIdx,
               total_lessons: manifest?.lessons?.length || 1,
               is_completed: isLastLesson
@@ -735,7 +747,7 @@ const Workspace = () => {
         if (faqRes.ok) {
           const faqData = await faqRes.json();
           const lowerMsg = userMsg.toLowerCase();
-          
+
           let matchedAnswer = null;
           for (const faq of faqData.faqs) {
             if (faq.keywords.some(kw => lowerMsg.includes(kw))) {
@@ -743,11 +755,11 @@ const Workspace = () => {
               break;
             }
           }
-          
+
           setTimeout(() => {
-            setMessages(prev => [...prev, { 
-              sender: 'ai', 
-              text: matchedAnswer || faqData.fallback 
+            setMessages(prev => [...prev, {
+              sender: 'ai',
+              text: matchedAnswer || faqData.fallback
             }]);
             setIsTyping(false);
           }, 600); // Fake delay for realism
@@ -756,12 +768,12 @@ const Workspace = () => {
       } catch (e) {
         console.warn('Offline FAQ failed', e);
       }
-      
+
       // Fallback if ai-faqs.json fails for some reason
       setTimeout(() => {
-        setMessages(prev => [...prev, { 
-          sender: 'ai', 
-          text: "📴 You're offline right now. The AI tutor needs an internet connection for complex questions, but you can still read lessons, write code, and run Python locally!" 
+        setMessages(prev => [...prev, {
+          sender: 'ai',
+          text: "📴 You're offline right now. The AI tutor needs an internet connection for complex questions, but you can still read lessons, write code, and run Python locally!"
         }]);
         setIsTyping(false);
       }, 500);
@@ -793,13 +805,13 @@ const Workspace = () => {
       try {
         res = await fetch(`/api/v2/ai/chat`, {
           method: 'POST',
-          headers: { 
+          headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token || localStorage.getItem('token')}` 
+            'Authorization': `Bearer ${token || localStorage.getItem('token')}`
           },
           body: JSON.stringify(chatPayload)
         });
-        
+
         if (res.status === 429) {
           setMessages(prev => [...prev, { sender: 'ai', text: "You've reached your daily AI limit. Please upgrade to Pro." }]);
           setAiUsage(prev => ({ ...prev, remaining: 0 }));
@@ -818,9 +830,9 @@ const Workspace = () => {
         try {
           const fallbackRes = await fetch(`/chat`, {
             method: 'POST',
-            headers: { 
+            headers: {
               'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token || localStorage.getItem('token')}` 
+              'Authorization': `Bearer ${token || localStorage.getItem('token')}`
             },
             body: JSON.stringify(chatPayload)
           });
@@ -840,22 +852,22 @@ const Workspace = () => {
       }
 
       if (!data) {
-        setMessages(prev => [...prev, { 
-          sender: 'ai', 
-          text: "Sorry, I'm having trouble connecting to my brain right now. Please try again in a moment.", 
-          isError: true 
+        setMessages(prev => [...prev, {
+          sender: 'ai',
+          text: "Sorry, I'm having trouble connecting to my brain right now. Please try again in a moment.",
+          isError: true
         }]);
         setLastFailedMsg(userMsg);
         return;
       }
-      
+
       setLastFailedMsg(null);
-      setMessages(prev => [...prev, { 
-        sender: 'ai', 
+      setMessages(prev => [...prev, {
+        sender: 'ai',
         text: data.answer || data.response || "No response",
         thought_process: data.metadata?.thought_process
       }]);
-      
+
       // Update remaining messages if provided
       if (data.remaining_messages !== undefined && data.daily_limit !== undefined) {
         setAiUsage({
@@ -877,7 +889,7 @@ const Workspace = () => {
   }
 
   if (!manifest) {
-    return <div style={{color:'white', padding: '20px'}}>Course not found</div>;
+    return <div style={{ color: 'white', padding: '20px' }}>Course not found</div>;
   }
 
   if (!hasCourseAccess) {
@@ -901,16 +913,16 @@ const Workspace = () => {
     <div id="workspace" className="screen active" style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
       <div className="ws-topbar">
         <div className="ws-topbar-left">
-          <button 
-            className="ws-back-btn" 
-            onClick={() => navigate('/dashboard')} 
+          <button
+            className="ws-back-btn"
+            onClick={() => navigate('/dashboard')}
             style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             aria-label="Go back to Dashboard"
           >
             <ArrowLeft size={16} /> Dashboard
           </button>
           {user && ((user.role || '').toLowerCase() === 'admin' || (user.role || '').toLowerCase() === 'teacher' || (user.email || '').toLowerCase() === 'nasaadanna@gmail.com') && (
-            <button 
+            <button
               onClick={() => navigate('/teacher')}
               style={{ background: 'rgba(56, 189, 248, 0.15)', color: 'var(--accent)', border: '1px solid var(--accent)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold', fontSize: '13px' }}
               title="Open Admin Portal"
@@ -919,7 +931,7 @@ const Workspace = () => {
               <Crown size={14} /> Admin
             </button>
           )}
-          <button 
+          <button
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)', padding: '6px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
             aria-label="Toggle Lesson List"
@@ -934,31 +946,31 @@ const Workspace = () => {
         <div className="ws-topbar-right">
           {!showStory && lesson.type !== 'quiz' && hasCurrentLessonAccess && (
             <>
-              <button 
+              <button
                 onClick={handleGetHint}
                 style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.3)', padding: '8px 12px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold' }}
                 aria-label="Get Hint"
               >
                 <Lightbulb size={16} /> Hint
               </button>
-              <button 
+              <button
                 onClick={handleResetCode}
                 style={{ background: 'transparent', color: 'var(--text-dim)', border: '1px solid var(--border)', padding: '8px 12px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                 aria-label="Reset Code"
               >
                 <ResetIcon size={16} /> Reset
               </button>
-              <button 
+              <button
                 onClick={handleAIReview}
                 style={{ background: 'rgba(0, 229, 160, 0.1)', color: 'var(--accent)', border: '1px solid var(--accent)', padding: '8px 12px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold' }}
                 aria-label="AI Code Review"
               >
                 <Sparkles size={16} /> AI Review
               </button>
-              <button 
-                className="btn-run" 
-                onClick={handleRunCode} 
-                disabled={isRunning} 
+              <button
+                className="btn-run"
+                onClick={handleRunCode}
+                disabled={isRunning}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
                 aria-label="Run Code"
               >
@@ -977,8 +989,8 @@ const Workspace = () => {
               {currentLessonIdx < manifest.lessons.length - 1 ? 'Next Lesson' : 'Finish Course'}
             </button>
           ) : (
-            <button 
-              className="btn-submit" 
+            <button
+              className="btn-submit"
               onClick={() => navigate('/pricing')}
               style={{ background: 'linear-gradient(135deg, #00e5a0, #00bcd4)', color: '#0d0f14', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
@@ -987,13 +999,13 @@ const Workspace = () => {
           )}
         </div>
       </div>
-      
+
       {/* Mobile Tab Navigation */}
       {!showStory && (
         <div className="mobile-tabs" style={{ display: 'none', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
           {['exercise', 'editor', 'chat'].map(tab => (
-            <div 
-              key={tab} 
+            <div
+              key={tab}
               onClick={() => setMobileTab(tab)}
               style={{ flex: 1, padding: '12px', textAlign: 'center', fontWeight: 'bold', color: mobileTab === tab ? 'var(--accent)' : 'var(--text-dim)', borderBottom: mobileTab === tab ? '2px solid var(--accent)' : 'none' }}
             >
@@ -1012,15 +1024,15 @@ const Workspace = () => {
         <div style={{ position: 'absolute', top: '60px', bottom: 0, left: 0, width: '300px', background: 'var(--surface2)', borderRight: '1px solid var(--border)', zIndex: 100, display: 'flex', flexDirection: 'column' }}>
           <div style={{ padding: '20px', borderBottom: '1px solid var(--border)', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             Course Curriculum
-            <button onClick={() => setIsSidebarOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--text)', cursor: 'pointer' }}><XCircle size={20}/></button>
+            <button onClick={() => setIsSidebarOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--text)', cursor: 'pointer' }}><XCircle size={20} /></button>
           </div>
           <div style={{ overflowY: 'auto', flex: 1 }}>
             {manifest.lessons.map((lsn, idx) => (
-              <div 
+              <div
                 key={idx}
                 onClick={() => loadLesson(idx)}
-                style={{ 
-                  padding: '16px 20px', borderBottom: '1px solid var(--border)', 
+                style={{
+                  padding: '16px 20px', borderBottom: '1px solid var(--border)',
                   cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px',
                   background: currentLessonIdx === idx ? 'rgba(0, 229, 160, 0.1)' : 'transparent',
                   borderLeft: currentLessonIdx === idx ? '3px solid var(--accent)' : '3px solid transparent'
@@ -1059,8 +1071,8 @@ const Workspace = () => {
           <div className="story-card" style={{ maxWidth: '800px', width: '100%', background: 'var(--surface)', padding: '60px', borderRadius: '16px', border: '1px solid var(--border)', boxShadow: '0 20px 60px rgba(0,0,0,0.5)', animation: 'slideUp 0.5s ease' }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '32px', color: 'var(--accent)', marginBottom: '24px' }}>{lesson.title}</h1>
             <div className="exercise-body story-body" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(marked(isTranslating ? "*(Translating into your preferred language...)*" : (translatedTheory || "No theory provided."))) }} style={{ fontSize: '16px', lineHeight: '1.8', color: 'var(--text)', marginBottom: '40px' }}></div>
-            <button 
-              onClick={() => { setShowStory(false); if(lesson.starterCode) setCode(lesson.starterCode); }}
+            <button
+              onClick={() => { setShowStory(false); if (lesson.starterCode) setCode(lesson.starterCode); }}
               className="btn-submit"
               style={{ width: '100%', padding: '16px', fontSize: '18px', display: 'flex', justifyContent: 'center', gap: '10px' }}
               aria-label="Start Practice"
@@ -1072,7 +1084,7 @@ const Workspace = () => {
       ) : (
         <div className="ws-layout">
           {/* Left Panel - Exercise */}
-          <LessonViewer 
+          <LessonViewer
             lesson={lesson}
             mobileTab={mobileTab}
             activeTab={activeTab}
@@ -1087,7 +1099,7 @@ const Workspace = () => {
           />
 
           {/* Middle Panel - Editor & Terminal OR Quiz */}
-          <CodeEditorArea 
+          <CodeEditorArea
             lesson={lesson}
             mobileTab={mobileTab}
             determineLanguage={determineLanguage}
@@ -1108,7 +1120,7 @@ const Workspace = () => {
           />
 
           {/* Right Panel - AI Chat */}
-          <AIChatSidebar 
+          <AIChatSidebar
             mobileTab={mobileTab}
             messages={messages}
             isTyping={isTyping}
@@ -1128,8 +1140,8 @@ const Workspace = () => {
 
       {/* Course Completion Celebration */}
       {showCelebration && (
-        <div 
-          className="celebration-overlay" 
+        <div
+          className="celebration-overlay"
           onClick={() => { setShowCelebration(false); navigate('/dashboard'); }}
           role="dialog"
           aria-modal="true"
@@ -1142,29 +1154,29 @@ const Workspace = () => {
               Congratulations! You've finished <strong>{courseName}</strong>. Keep the momentum going!
             </div>
             <div className="celebration-actions">
-              <button 
-                className="btn-primary" 
+              <button
+                className="btn-primary"
                 style={{ padding: '12px 28px', borderRadius: '100px', width: 'auto', background: 'linear-gradient(135deg, #00e5a0, #00bcd4)', color: '#0d0f14', fontWeight: 'bold' }}
                 onClick={() => { setShowCelebration(false); setShowCertModal(true); }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Trophy size={18} /> View Certificate</div>
               </button>
-              <button 
-                className="btn-primary" 
+              <button
+                className="btn-primary"
                 style={{ padding: '12px 28px', borderRadius: '100px', width: 'auto' }}
                 onClick={() => { setShowCelebration(false); navigate('/dashboard'); }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Home size={18} /> Back to Dashboard</div>
               </button>
-              <button 
-                className="returning-btn" 
+              <button
+                className="returning-btn"
                 style={{ padding: '12px 28px', borderRadius: '100px', width: 'auto' }}
                 onClick={() => { setShowCelebration(false); loadLesson(0); }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><RotateCcw size={18} /> Review Course</div>
               </button>
-              <button 
-                className="btn-primary" 
+              <button
+                className="btn-primary"
                 style={{ padding: '12px 28px', borderRadius: '100px', width: 'auto', background: 'var(--surface2)', color: 'var(--text)', border: '1px solid var(--border)' }}
                 onClick={() => { setShowCelebration(false); setShowGithubModal(true); }}
               >
@@ -1183,8 +1195,8 @@ const Workspace = () => {
         />
       )}
 
-      <GitHubExportModal 
-        isOpen={showGithubModal} 
+      <GitHubExportModal
+        isOpen={showGithubModal}
         onClose={() => setShowGithubModal(false)}
         code={code}
         language={determineLanguage()}

@@ -151,6 +151,68 @@ async def create_checkout_session(
         }
 
 
+# ─── 2b. Verify Paystack Transaction on Redirect ───
+@router.get("/verify/{reference}")
+async def verify_paystack_payment(
+    reference: str,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """Verifies a Paystack transaction by reference and activates Pro immediately on redirect."""
+    if not reference or not reference.strip():
+        raise HTTPException(status_code=400, detail="Transaction reference is required")
+
+    if PAYSTACK_SECRET_KEY == "sk_test_REPLACE_ME":
+        raise HTTPException(status_code=503, detail="Paystack secret key is not configured")
+
+    headers = {
+        "Authorization": f"Bearer {PAYSTACK_SECRET_KEY}",
+        "Content-Type": "application/json",
+    }
+
+    async with httpx.AsyncClient() as client:
+        resp = await client.get(
+            f"{PAYSTACK_BASE_URL}/transaction/verify/{reference.strip()}",
+            headers=headers,
+            timeout=15.0
+        )
+
+    data = resp.json()
+    if not data.get("status"):
+        raise HTTPException(status_code=400, detail=f"Paystack verification failed: {data.get('message')}")
+
+    tx_data = data.get("data", {})
+    if tx_data.get("status") != "success":
+        raise HTTPException(status_code=400, detail=f"Transaction not completed (status: {tx_data.get('status')})")
+
+    metadata = tx_data.get("metadata") or {}
+    meta_user_id = metadata.get("user_id")
+    if meta_user_id and int(meta_user_id) != current_user.id:
+        raise HTTPException(status_code=403, detail="Transaction does not belong to current user")
+
+    plan = metadata.get("plan") or "pro_monthly"
+    customer = tx_data.get("customer") or {}
+
+    sub = get_or_create_subscription(db, current_user)
+    sub.plan = plan
+    sub.status = "active"
+    if customer.get("customer_code"):
+        sub.paystack_customer_code = customer.get("customer_code")
+
+    import datetime as dt
+    days = 365 if "yearly" in plan else 30
+    sub.current_period_end = dt.datetime.utcnow() + dt.timedelta(days=days)
+    db.commit()
+    db.refresh(sub)
+
+    return {
+        "status": "verified",
+        "plan": sub.plan,
+        "is_pro": sub.is_pro,
+        "current_period_end": sub.current_period_end.isoformat() if sub.current_period_end else None,
+    }
+
+
 # ─── 3. Paystack Webhook Handler ───
 @router.post("/webhook")
 async def paystack_webhook(request: Request, db: Session = Depends(get_db)):

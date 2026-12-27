@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
-import { Users, BookOpen, Flame, CheckCircle2, XCircle, DollarSign, Bot, Crown, Activity, Search, PlusCircle, Check, Sparkles } from 'lucide-react';
+import { Users, BookOpen, Flame, CheckCircle2, XCircle, DollarSign, Bot, Crown, Activity, Search, PlusCircle, Check, Sparkles, Download } from 'lucide-react';
 
 const TeacherDashboard = () => {
   const { token, user } = useAuth();
@@ -121,10 +121,10 @@ const TeacherDashboard = () => {
         target_name: grantTargetName || null,
         duration_months: grantDurationMonths ? parseInt(grantDurationMonths, 10) : null
       };
-      
+
       const res = await fetch(`/users/admin/users/${grantTargetUser.id}/grant-pro`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Authorization': `Bearer ${activeToken}`,
           'Content-Type': 'application/json'
         },
@@ -179,19 +179,33 @@ const TeacherDashboard = () => {
   };
 
   const submitGrantProByEmail = async () => {
-    if (!grantEmail.trim()) return;
+    const emailList = grantEmail
+      .split(/[\n,;]+/)
+      .map(e => e.trim())
+      .filter(Boolean);
+    if (emailList.length === 0) return;
+
     const activeToken = token || localStorage.getItem('token');
     try {
-      const payload = {
-        email: grantEmail.trim(),
-        access_type: grantAccessType,
-        target_name: grantTargetName || null,
-        duration_months: grantDurationMonths ? parseInt(grantDurationMonths, 10) : null
-      };
-      
-      const res = await fetch('/users/admin/grant-pro-by-email', {
+      const isBatch = emailList.length > 1;
+      const endpoint = isBatch ? '/users/admin/grant-pro-batch' : '/users/admin/grant-pro-by-email';
+      const payload = isBatch
+        ? {
+          emails: emailList,
+          access_type: grantAccessType,
+          target_name: grantTargetName || null,
+          duration_months: grantDurationMonths ? parseInt(grantDurationMonths, 10) : null
+        }
+        : {
+          email: emailList[0],
+          access_type: grantAccessType,
+          target_name: grantTargetName || null,
+          duration_months: grantDurationMonths ? parseInt(grantDurationMonths, 10) : null
+        };
+
+      const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Authorization': `Bearer ${activeToken}`,
           'Content-Type': 'application/json'
         },
@@ -199,15 +213,15 @@ const TeacherDashboard = () => {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        setGrantNotification(data.message || `Granted access to ${grantEmail}!`);
-        const cleanE = grantEmail.trim().toLowerCase();
+        setGrantNotification(data.message || `Granted access to ${emailList.length} student(s)!`);
+        const emailSet = new Set(emailList.map(e => e.toLowerCase()));
         const months = grantDurationMonths ? parseInt(grantDurationMonths, 10) : null;
         const expDate = months ? new Date(Date.now() + months * 30 * 24 * 3600 * 1000).toISOString() : null;
         const isFullPro = grantAccessType === 'full_pro';
         const grantKey = isFullPro ? null : `${grantAccessType}:${grantTargetName}`;
 
         setStudents(prev => prev.map(s => {
-          if (s.email?.toLowerCase() === cleanE) {
+          if (emailSet.has((s.email || '').toLowerCase())) {
             const currentGrants = s.subscription?.access_grants || {};
             const updatedGrants = grantKey ? { ...currentGrants, [grantKey]: expDate } : currentGrants;
             return {
@@ -246,6 +260,65 @@ const TeacherDashboard = () => {
     }
   };
 
+  const handleRevokeAccess = async (student) => {
+    if (!window.confirm(`Revoke all Pro and Track/Course grants for ${student.email}?`)) return;
+    const activeToken = token || localStorage.getItem('token');
+    try {
+      const res = await fetch(`/users/admin/users/${student.id}/revoke-access`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${activeToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({})
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setGrantNotification(data.message || `Revoked access for ${student.email}`);
+        setStudents(prev => prev.map(s => s.id === student.id ? {
+          ...s,
+          subscription: { ...(s.subscription || {}), plan: 'free', is_pro: false, has_grants: false, access_grants: {} }
+        } : s));
+        fetchStudents();
+        fetchMetrics();
+        setTimeout(() => setGrantNotification(''), 5000);
+      } else {
+        alert(data.detail || 'Failed to revoke access');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Network error revoking access');
+    }
+  };
+
+  const exportRosterCSV = () => {
+    const headers = ['ID', 'Full Name', 'Email', 'Role', 'Status', 'Plan', 'Access Grants', 'XP', 'Level', 'Streak'];
+    const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredStudents.map(s => {
+      const grants = s.subscription?.access_grants ? Object.keys(s.subscription.access_grants).join('; ') : '';
+      return [
+        s.id,
+        s.full_name || '',
+        s.email || '',
+        s.role || 'student',
+        s.is_active ? 'Active' : 'Blocked',
+        s.subscription?.is_pro ? (s.subscription?.plan || 'pro') : (grants ? 'Track/Course Grant' : 'Free'),
+        grants,
+        s.xp || 0,
+        s.level || 'Beginner',
+        s.streak || 0
+      ].map(escapeCSV).join(',');
+    });
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `digital_era_students_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleToggleBlock = async (userId) => {
     if (!window.confirm("Are you sure you want to toggle the block status of this user?")) return;
     const activeToken = token || localStorage.getItem('token');
@@ -257,8 +330,8 @@ const TeacherDashboard = () => {
       if (res.ok) {
         fetchStudents();
       } else {
-         const err = await res.json().catch(() => ({}));
-         alert(err.detail || "Failed to toggle block");
+        const err = await res.json().catch(() => ({}));
+        alert(err.detail || "Failed to toggle block");
       }
     } catch (e) {
       console.error(e);
@@ -274,7 +347,7 @@ const TeacherDashboard = () => {
 
     setUploadStatus('Uploading and training AI Brain... this may take a minute.');
     setIsUploading(true);
-    
+
     const formData = new FormData();
     formData.append('file', uploadFile);
     formData.append('course_title', courseTitle);
@@ -288,7 +361,7 @@ const TeacherDashboard = () => {
         headers: { 'Authorization': `Bearer ${activeToken}` },
         body: formData
       });
-      
+
       if (res.ok) {
         const data = await res.json();
         setUploadStatus(`Success: ${data.message}`);
@@ -337,13 +410,13 @@ const TeacherDashboard = () => {
           </p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button 
+          <button
             onClick={openEmailGrantModal}
             style={{ padding: '10px 18px', background: 'linear-gradient(135deg, #00e5a0, #00bcd4)', color: '#0d0f14', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' }}
           >
             <Crown size={16} /> Grant Pro by Email
           </button>
-          <button 
+          <button
             onClick={() => navigate('/')}
             style={{ padding: '10px 20px', background: 'var(--surface)', color: 'white', borderRadius: '8px', border: '1px solid var(--border)', cursor: 'pointer' }}
             aria-label="Back to Home"
@@ -388,24 +461,24 @@ const TeacherDashboard = () => {
         <div style={{ background: 'var(--surface)', padding: '30px', borderRadius: '12px', border: '1px solid var(--border)' }}>
           <h2 style={{ marginBottom: '20px', color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: '8px' }}><BookOpen size={24} /> Upload Course Material</h2>
           <p style={{ marginBottom: '20px', color: 'var(--text-dim)' }}>Upload a PDF textbook or syllabus. The AI Brain will automatically ingest this document to provide highly context-aware tutoring to your students.</p>
-          
+
           <form onSubmit={handleUpload} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div>
               <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Course Title:</label>
-              <input 
-                type="text" 
-                value={courseTitle} 
-                onChange={(e) => setCourseTitle(e.target.value)} 
+              <input
+                type="text"
+                value={courseTitle}
+                onChange={(e) => setCourseTitle(e.target.value)}
                 placeholder="e.g. Intro to Data Science"
                 style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'white' }}
               />
             </div>
-            
+
             <div style={{ display: 'flex', gap: '16px' }}>
               <div style={{ flex: 1 }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Level:</label>
-                <select 
-                  value={courseLevel} 
+                <select
+                  value={courseLevel}
                   onChange={(e) => setCourseLevel(e.target.value)}
                   style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'white' }}
                 >
@@ -416,8 +489,8 @@ const TeacherDashboard = () => {
               </div>
               <div style={{ flex: 1 }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Track:</label>
-                <select 
-                  value={courseTrack} 
+                <select
+                  value={courseTrack}
                   onChange={(e) => setCourseTrack(e.target.value)}
                   style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'white' }}
                 >
@@ -431,16 +504,16 @@ const TeacherDashboard = () => {
 
             <div>
               <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>PDF File:</label>
-              <input 
-                type="file" 
+              <input
+                type="file"
                 accept="application/pdf"
-                onChange={(e) => setUploadFile(e.target.files[0])} 
+                onChange={(e) => setUploadFile(e.target.files[0])}
                 style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'white' }}
               />
             </div>
 
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               disabled={isUploading || !uploadFile}
               style={{ marginTop: '10px', padding: '14px', background: 'var(--accent)', color: 'black', fontWeight: 'bold', fontSize: '16px', borderRadius: '8px', border: 'none', cursor: isUploading || !uploadFile ? 'not-allowed' : 'pointer', opacity: isUploading || !uploadFile ? 0.5 : 1 }}
               aria-label={isUploading ? "Uploading course material" : "Upload Course Material"}
@@ -448,7 +521,7 @@ const TeacherDashboard = () => {
             >
               Upload & Train AI
             </button>
-            
+
             {uploadStatus && (
               <div style={{ marginTop: '16px', padding: '16px', background: uploadStatus.includes('Success') ? 'rgba(34, 197, 94, 0.1)' : 'rgba(56, 189, 248, 0.1)', color: uploadStatus.includes('Success') ? '#22c55e' : 'var(--text-bright)', borderRadius: '8px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 {uploadStatus.includes('Success') ? <CheckCircle2 size={18} /> : uploadStatus.includes('Error') ? <XCircle size={18} /> : null} {uploadStatus}
@@ -463,18 +536,27 @@ const TeacherDashboard = () => {
             <h2 style={{ margin: 0, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '20px' }}>
               <Users size={22} /> Student Roster ({students.length} Total)
             </h2>
-            <button 
-              onClick={openEmailGrantModal}
-              style={{ padding: '6px 12px', background: 'rgba(0, 229, 160, 0.15)', color: 'var(--accent)', border: '1px solid var(--accent)', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' }}
-            >
-              <Crown size={14} /> Grant Pro
-            </button>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <button
+                onClick={exportRosterCSV}
+                disabled={filteredStudents.length === 0}
+                style={{ padding: '6px 12px', background: 'var(--bg)', color: 'var(--text-bright)', border: '1px solid var(--border)', borderRadius: '6px', cursor: filteredStudents.length === 0 ? 'not-allowed' : 'pointer', fontSize: '12px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px', opacity: filteredStudents.length === 0 ? 0.5 : 1 }}
+              >
+                <Download size={14} /> Export CSV
+              </button>
+              <button
+                onClick={openEmailGrantModal}
+                style={{ padding: '6px 12px', background: 'rgba(0, 229, 160, 0.15)', color: 'var(--accent)', border: '1px solid var(--accent)', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Crown size={14} /> Grant Pro
+              </button>
+            </div>
           </div>
 
           {/* Search bar */}
           <div style={{ position: 'relative', marginBottom: '20px' }}>
             <Search size={16} color="var(--text-dim)" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
-            <input 
+            <input
               type="text"
               placeholder="Search students by name or email..."
               value={studentSearch}
@@ -482,7 +564,7 @@ const TeacherDashboard = () => {
               style={{ width: '100%', padding: '10px 12px 10px 36px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '8px', color: 'white', fontSize: '13px', outline: 'none' }}
             />
           </div>
-          
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {loadingStudents ? (
               <div style={{ color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: '8px', padding: '20px 0' }}>
@@ -491,7 +573,7 @@ const TeacherDashboard = () => {
             ) : studentsError ? (
               <div style={{ padding: '16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid #ef4444', borderRadius: '8px', color: '#fca5a5' }}>
                 <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>⚠️ Failed to load students: {studentsError}</div>
-                <button 
+                <button
                   onClick={fetchStudents}
                   style={{ padding: '6px 14px', background: 'var(--surface2)', color: 'white', borderRadius: '6px', border: '1px solid var(--border)', cursor: 'pointer', fontSize: '12px' }}
                 >
@@ -516,20 +598,20 @@ const TeacherDashboard = () => {
                       <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '4px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <span>{student.email}</span>
                         {student.subscription?.is_pro ? (
-                           <span style={{ color: 'var(--accent)', background: 'rgba(0, 229, 160, 0.1)', border: '1px solid rgba(0, 229, 160, 0.3)', padding: '1px 8px', borderRadius: '12px', fontWeight: 'bold', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                             <Crown size={12} /> PRO TIER
-                           </span>
+                          <span style={{ color: 'var(--accent)', background: 'rgba(0, 229, 160, 0.1)', border: '1px solid rgba(0, 229, 160, 0.3)', padding: '1px 8px', borderRadius: '12px', fontWeight: 'bold', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            <Crown size={12} /> PRO TIER
+                          </span>
                         ) : (
-                           (!student.subscription?.access_grants || Object.keys(student.subscription.access_grants).length === 0) ? (
-                             <span style={{ color: 'var(--text-dim)', background: 'var(--surface)', padding: '1px 8px', borderRadius: '12px', fontSize: '11px' }}>Free Tier</span>
-                           ) : null
+                          (!student.subscription?.access_grants || Object.keys(student.subscription.access_grants).length === 0) ? (
+                            <span style={{ color: 'var(--text-dim)', background: 'var(--surface)', padding: '1px 8px', borderRadius: '12px', fontSize: '11px' }}>Free Tier</span>
+                          ) : null
                         )}
                         {student.subscription?.access_grants && typeof student.subscription.access_grants === 'object' && Object.entries(student.subscription.access_grants).map(([grantKey, expiry]) => {
                           const isExpired = expiry && new Date(expiry) <= new Date();
                           const expiryText = !expiry ? 'Lifetime' : isExpired ? 'Expired' : `until ${new Date(expiry).toLocaleDateString()}`;
                           return (
-                            <span 
-                              key={grantKey} 
+                            <span
+                              key={grantKey}
                               style={{
                                 color: isExpired ? '#f87171' : '#38bdf8',
                                 background: isExpired ? 'rgba(239, 68, 68, 0.1)' : 'rgba(56, 189, 248, 0.15)',
@@ -549,7 +631,7 @@ const TeacherDashboard = () => {
                           );
                         })}
                         {student.subscription?.paystack_customer_code && (
-                           <span style={{ color: '#059669', background: '#d1fae5', padding: '1px 6px', borderRadius: '4px', fontWeight: 'bold', fontSize: '11px' }}>Paystack</span>
+                          <span style={{ color: '#059669', background: '#d1fae5', padding: '1px 6px', borderRadius: '4px', fontWeight: 'bold', fontSize: '11px' }}>Paystack</span>
                         )}
                       </div>
                     </div>
@@ -557,7 +639,7 @@ const TeacherDashboard = () => {
                       {student.level || 'Beginner'} • Lvl {Math.floor((student.xp || 0) / 100) + 1}
                     </div>
                   </div>
-                  
+
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: 'var(--text-dim)', marginBottom: '8px' }}>
                     <span>XP: {student.xp || 0}</span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Flame size={14} color="var(--accent3)" /> {student.streak || 0} Day Streak</span>
@@ -578,15 +660,23 @@ const TeacherDashboard = () => {
                       <div style={{ fontSize: '13px', color: 'var(--text-dim)' }}>No active courses yet.</div>
                     )}
                   </div>
-                  
-                  <div style={{ marginTop: '14px', borderTop: '1px solid var(--border)', paddingTop: '14px', display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                    <button 
+
+                  <div style={{ marginTop: '14px', borderTop: '1px solid var(--border)', paddingTop: '14px', display: 'flex', gap: '8px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                    <button
                       onClick={() => openGrantModal(student)}
                       style={{ padding: '6px 14px', background: 'rgba(0, 229, 160, 0.15)', color: 'var(--accent)', border: '1px solid var(--accent)', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '4px' }}
                     >
                       <Crown size={12} /> Grant Access
                     </button>
-                    <button 
+                    {hasActiveAccess(student) && (
+                      <button
+                        onClick={() => handleRevokeAccess(student)}
+                        style={{ padding: '6px 12px', background: 'rgba(245, 158, 11, 0.12)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.4)', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
+                      >
+                        Revoke Access
+                      </button>
+                    )}
+                    <button
                       onClick={() => handleToggleBlock(student.id)}
                       style={{ padding: '6px 12px', background: student.is_active ? 'var(--surface2)' : '#ef4444', color: student.is_active ? '#ef4444' : 'white', borderRadius: '6px', border: '1px solid var(--border)', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
                     >
@@ -608,7 +698,7 @@ const TeacherDashboard = () => {
             <p style={{ color: 'var(--text-dim)', marginBottom: '20px' }}>
               Student: <strong>{grantTargetUser.full_name || grantTargetUser.email}</strong> ({grantTargetUser.email})
             </p>
-            
+
             <div style={{ marginBottom: '16px' }}>
               <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Access Type</label>
               <select value={grantAccessType} onChange={(e) => setGrantAccessType(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)' }}>
@@ -666,16 +756,16 @@ const TeacherDashboard = () => {
             <p style={{ color: 'var(--text-dim)', marginBottom: '20px' }}>Enter the student's registered email address to grant them Pro access.</p>
 
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Student Email Address</label>
-              <input 
-                type="email" 
-                placeholder="student@example.com"
-                value={grantEmail} 
-                onChange={(e) => setGrantEmail(e.target.value)} 
-                style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)', fontSize: '14px' }} 
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Student Email(s) — single or comma/newline-separated for batch</label>
+              <textarea
+                rows={3}
+                placeholder="student@example.com (or paste multiple emails separated by commas or new lines)"
+                value={grantEmail}
+                onChange={(e) => setGrantEmail(e.target.value)}
+                style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)', fontSize: '14px', resize: 'vertical' }}
               />
             </div>
-            
+
             <div style={{ marginBottom: '16px' }}>
               <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Access Type</label>
               <select value={grantAccessType} onChange={(e) => setGrantAccessType(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)' }}>

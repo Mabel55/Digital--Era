@@ -24,6 +24,7 @@ const DailyChallenge = lazy(() => import('./components/DailyChallenge'));
 const CareerTracks = lazy(() => import('./components/CareerTracks'));
 const Sandbox = lazy(() => import('./components/Sandbox'));
 const Forum = lazy(() => import('./components/Forum'));
+const CertificateVerify = lazy(() => import('./components/CertificateVerify'));
 const NotFound = lazy(() => import('./components/NotFound'));
 
 const ProtectedRoute = ({ children }) => {
@@ -68,6 +69,7 @@ const App = () => {
                 <Route path="/career-tracks" element={<CareerTracks />} />
                 <Route path="/careers" element={<CareerTracks />} />
                 <Route path="/pricing" element={<PricingPage />} />
+                <Route path="/verify" element={<CertificateVerify />} />
                 <Route path="/onboarding" element={<Onboarding />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/dashboard" element={

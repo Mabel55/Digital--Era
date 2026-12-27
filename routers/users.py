@@ -900,6 +900,130 @@ def grant_pro_access_by_email(
         "access_grants": sub.access_grants
     }
 
+
+@router.post("/admin/users/{user_id}/revoke-access")
+def revoke_user_access(
+    user_id: int,
+    payload: dict = None,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """Revoke full Pro or a specific track/course grant from a student."""
+    if not _is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    user_target = db.query(models.User).filter(models.User.id == user_id).first()
+    if not user_target:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    sub = db.query(models.Subscription).filter(models.Subscription.user_id == user_id).first()
+    if not sub:
+        return {"message": f"{user_target.email} is already on the Free tier."}
+
+    grant_key = (payload or {}).get("grant_key") if isinstance(payload, dict) else None
+
+    if grant_key:
+        import json
+        from sqlalchemy.orm.attributes import flag_modified
+        raw_grants = getattr(sub, 'access_grants', None)
+        if isinstance(raw_grants, str):
+            try:
+                new_grants = json.loads(raw_grants)
+            except Exception:
+                new_grants = {}
+        elif isinstance(raw_grants, dict):
+            new_grants = dict(raw_grants)
+        else:
+            new_grants = {}
+        new_grants.pop(grant_key, None)
+        sub.access_grants = new_grants
+        flag_modified(sub, "access_grants")
+    else:
+        from sqlalchemy.orm.attributes import flag_modified
+        sub.plan = "free"
+        sub.status = "active"
+        sub.current_period_end = None
+        sub.access_grants = {}
+        flag_modified(sub, "access_grants")
+
+    db.commit()
+    return {"message": f"Successfully revoked access for {user_target.email}"}
+
+
+@router.post("/admin/grant-pro-batch")
+def grant_pro_access_batch(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """Grant Pro, track, or course access to a list of registered student emails."""
+    if not _is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    emails = payload.get("emails") or []
+    access_type = payload.get("access_type", "full_pro")
+    target_name = payload.get("target_name")
+    duration_months = payload.get("duration_months")
+
+    if not isinstance(emails, list) or not emails:
+        raise HTTPException(status_code=400, detail="Please provide at least one email address.")
+    if access_type in ["track", "course"] and not target_name:
+        raise HTTPException(status_code=400, detail=f"Please specify a target {access_type} name.")
+
+    from sqlalchemy.orm.attributes import flag_modified
+    from dateutil.relativedelta import relativedelta
+    import json
+
+    expiration = None
+    if duration_months:
+        expiration = datetime.utcnow() + relativedelta(months=int(duration_months))
+
+    granted = []
+    not_found = []
+
+    for raw_email in emails:
+        clean_email = (raw_email or "").strip().lower()
+        if not clean_email:
+            continue
+        student = db.query(models.User).filter(models.User.email.ilike(clean_email)).first()
+        if not student:
+            not_found.append(clean_email)
+            continue
+
+        sub = db.query(models.Subscription).filter(models.Subscription.user_id == student.id).first()
+        if not sub:
+            sub = models.Subscription(user_id=student.id, plan="free", status="active", access_grants={})
+            db.add(sub)
+            db.flush()
+
+        if access_type == "full_pro":
+            sub.plan = "pro_lifetime" if not duration_months else "pro_monthly"
+            sub.status = "active"
+            sub.current_period_end = expiration
+        else:
+            raw_grants = getattr(sub, 'access_grants', None)
+            if isinstance(raw_grants, str):
+                try:
+                    new_grants = json.loads(raw_grants)
+                except Exception:
+                    new_grants = {}
+            elif isinstance(raw_grants, dict):
+                new_grants = dict(raw_grants)
+            else:
+                new_grants = {}
+            new_grants[f"{access_type}:{target_name}"] = expiration.isoformat() if expiration else None
+            sub.access_grants = new_grants
+            sub.status = "active"
+            flag_modified(sub, "access_grants")
+
+        granted.append(student.email)
+
+    db.commit()
+    msg = f"Granted {access_type} access to {len(granted)} student(s)."
+    if not_found:
+        msg += f" Not found ({len(not_found)}): {', '.join(not_found[:5])}"
+    return {"message": msg, "granted": granted, "not_found": not_found}
+
 @router.post("/admin/users/{user_id}/toggle-block")
 def toggle_user_block(user_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     """Toggle a user's blocked (is_active) status."""
@@ -1192,4 +1316,28 @@ def reset_password_with_token(payload: schemas.ResetPasswordTokenRequest, db: Se
     db.commit()
     
     return {"message": "Password has been successfully reset."}
+
+
+@router.get("/certificates/verify/{code}")
+def verify_certificate_public(code: str, db: Session = Depends(get_db)):
+    """Publicly verify an issued Digital Era certificate by verification code."""
+    clean_code = (code or "").strip()
+    if not clean_code:
+        raise HTTPException(status_code=400, detail="Verification code is required")
+
+    cert = db.query(models.Certificate).filter(
+        models.Certificate.verification_code == clean_code
+    ).first()
+    if not cert:
+        raise HTTPException(status_code=404, detail="Certificate not found or invalid verification code.")
+
+    owner = db.query(models.User).filter(models.User.id == cert.user_id).first()
+    return {
+        "valid": True,
+        "verification_code": cert.verification_code,
+        "course_name": cert.course_name,
+        "student_name": (owner.full_name or owner.email) if owner else "Digital Era Graduate",
+        "issued_at": cert.issued_at.isoformat() if cert.issued_at else None,
+        "cac_number": "9882413",
+    }
 

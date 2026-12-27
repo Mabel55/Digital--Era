@@ -11,19 +11,39 @@ import {
 
 const PricingPage = () => {
   const navigate = useNavigate();
-  const { token, user } = useAuth();
+  const { token, user, refreshUser } = useAuth();
   const [searchParams] = useSearchParams();
   const [billingCycle, setBillingCycle] = useState('monthly');
   const [loading, setLoading] = useState(null);
   const [subscription, setSubscription] = useState(null);
 
   const paymentStatus = searchParams.get('payment');
+  const paymentRef = searchParams.get('reference') || searchParams.get('trxref');
 
   useEffect(() => {
     if (token) {
+      if (paymentRef) {
+        verifyPaymentReference(paymentRef);
+      } else {
+        fetchSubscription();
+      }
+    }
+  }, [token, paymentRef]);
+
+  const verifyPaymentReference = async (reference) => {
+    try {
+      const res = await fetch(`/payments/verify/${encodeURIComponent(reference)}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        if (refreshUser) refreshUser();
+      }
+    } catch (e) {
+      console.error('Payment verification error:', e);
+    } finally {
       fetchSubscription();
     }
-  }, [token]);
+  };
 
   const fetchSubscription = async () => {
     try {
