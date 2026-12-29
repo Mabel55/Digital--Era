@@ -279,22 +279,24 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 #dashboard {
   flex-direction: column;
   background: var(--bg);
-  overflow-y: auto;
+  min-height: 100vh;
+  height: auto;
   overflow-x: hidden;
 }
 
 .dash-nav {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 24px;
+  padding: 10px 20px;
   min-height: 60px;
+  flex-shrink: 0;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   position: sticky; top: 0; z-index: 120;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
 }
-.dash-nav .logo-row { margin-bottom: 0; }
-.dash-nav .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dash-nav .logo-row { margin-bottom: 0; flex-shrink: 0; }
+.dash-nav .nav-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .xp-badge {
   display: flex; align-items: center; gap: 8px;
   background: var(--surface2); border: 1px solid var(--border);

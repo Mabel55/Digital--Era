@@ -296,22 +296,22 @@ const Dashboard = () => {
 
         <div className={`nav-right ${isMenuOpen ? 'open' : ''}`}>
           {/* Search Bar */}
-          <form onSubmit={handleSearch} style={{ position: 'relative', display: 'flex', alignItems: 'center', marginRight: '10px' }}>
-            <Search size={16} color="var(--text-dim)" style={{ position: 'absolute', left: '12px' }} />
+          <form onSubmit={handleSearch} style={{ position: 'relative', display: 'flex', alignItems: 'center', marginRight: '4px' }}>
+            <Search size={15} color="var(--text-dim)" style={{ position: 'absolute', left: '10px' }} />
             <input 
               type="text" 
-              placeholder={t('dashboard.search') || "Search courses, topics..."} 
+              placeholder={t('dashboard.search') || "Search..."} 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
-                padding: '8px 12px 8px 36px',
+                padding: '6px 10px 6px 30px',
                 background: 'var(--surface)',
                 color: 'var(--text)',
                 border: '1px solid var(--border)',
                 borderRadius: '20px',
-                fontSize: '13px',
+                fontSize: '12px',
                 outline: 'none',
-                width: '180px'
+                width: '140px'
               }}
             />
           </form>
