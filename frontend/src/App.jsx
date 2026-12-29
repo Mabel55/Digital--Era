@@ -54,6 +54,10 @@ prefetchCurriculum(queryClient);
 
 const App = () => {
   useEffect(() => {
+    if (!localStorage.getItem('de_theme_v2')) {
+      localStorage.setItem('de_theme_v2', '1');
+      localStorage.setItem('theme', 'light');
+    }
     const savedTheme = localStorage.getItem('theme') || 'light';
     document.documentElement.setAttribute('data-theme', savedTheme);
   }, []);

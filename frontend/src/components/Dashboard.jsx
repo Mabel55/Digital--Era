@@ -26,7 +26,14 @@ const Dashboard = () => {
   });
   const [overviewCourse, setOverviewCourse] = useState(null);
   const [certCourse, setCertCourse] = useState(null);
-  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
+  const [theme, setTheme] = useState(() => {
+    if (!localStorage.getItem('de_theme_v2')) {
+      localStorage.setItem('de_theme_v2', '1');
+      localStorage.setItem('theme', 'light');
+      return 'light';
+    }
+    return localStorage.getItem('theme') || 'light';
+  });
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [dailyChallenge, setDailyChallenge] = useState(null);

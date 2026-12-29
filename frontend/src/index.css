@@ -656,9 +656,10 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .exercise-title { font-family: var(--font-display); font-size: 17px; font-weight: 700; margin-bottom: 12px; }
 .exercise-body { color: var(--text2); line-height: 1.7; font-size: 13.5px; }
 .exercise-body h3 { color: var(--text); font-size: 14px; margin: 16px 0 8px; }
-.exercise-body code { background: var(--surface2); padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: 12px; color: #ce9178; }
-.exercise-body pre { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin: 12px 0; overflow-x: auto; }
-.exercise-body pre code { background: transparent; padding: 0; color: #d4d4d4; font-size: 12px; }
+.exercise-body code { background: var(--surface2); padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: 12px; color: #0369a1; }
+[data-theme='dark'] .exercise-body code { color: #ce9178; }
+.exercise-body pre { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 14px; margin: 12px 0; overflow-x: auto; }
+.exercise-body pre code { background: transparent; padding: 0; color: #e2e8f0; font-size: 12.5px; }
 .exercise-body ul { padding-left: 18px; margin: 10px 0; }
 .exercise-body li { margin: 6px 0; }
 
