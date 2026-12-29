@@ -88,7 +88,7 @@ const LessonDiscussion = ({ lessonName }) => {
 
   return (
     <div style={{ marginTop: '40px', padding: '20px', background: 'var(--surface)', borderRadius: '12px', border: '1px solid var(--border)' }}>
-      <h3 style={{ marginTop: 0, color: 'white', display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <h3 style={{ marginTop: 0, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><MessageSquare size={18} /> Community Discussion</div>
       </h3>
       <p style={{ color: 'var(--text-dim)', fontSize: '14px', marginBottom: '20px' }}>

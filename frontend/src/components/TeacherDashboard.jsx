@@ -418,7 +418,7 @@ const TeacherDashboard = () => {
           </button>
           <button
             onClick={() => navigate('/')}
-            style={{ padding: '10px 20px', background: 'var(--surface)', color: 'white', borderRadius: '8px', border: '1px solid var(--border)', cursor: 'pointer' }}
+            style={{ padding: '10px 20px', background: 'var(--surface)', color: 'var(--text)', borderRadius: '8px', border: '1px solid var(--border)', cursor: 'pointer' }}
             aria-label="Back to Home"
           >
             ← Back to Dashboard
@@ -470,7 +470,7 @@ const TeacherDashboard = () => {
                 value={courseTitle}
                 onChange={(e) => setCourseTitle(e.target.value)}
                 placeholder="e.g. Intro to Data Science"
-                style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'white' }}
+                style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
               />
             </div>
 
@@ -480,7 +480,7 @@ const TeacherDashboard = () => {
                 <select
                   value={courseLevel}
                   onChange={(e) => setCourseLevel(e.target.value)}
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'white' }}
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
                 >
                   <option value="Beginner">Beginner</option>
                   <option value="Intermediate">Intermediate</option>
@@ -492,7 +492,7 @@ const TeacherDashboard = () => {
                 <select
                   value={courseTrack}
                   onChange={(e) => setCourseTrack(e.target.value)}
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'white' }}
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
                 >
                   <option value="General">General</option>
                   <option value="Backend">Backend</option>
@@ -508,7 +508,7 @@ const TeacherDashboard = () => {
                 type="file"
                 accept="application/pdf"
                 onChange={(e) => setUploadFile(e.target.files[0])}
-                style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'white' }}
+                style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
               />
             </div>
 
@@ -561,7 +561,7 @@ const TeacherDashboard = () => {
               placeholder="Search students by name or email..."
               value={studentSearch}
               onChange={(e) => setStudentSearch(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px 10px 36px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '8px', color: 'white', fontSize: '13px', outline: 'none' }}
+              style={{ width: '100%', padding: '10px 12px 10px 36px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '8px', color: 'var(--text)', fontSize: '13px', outline: 'none' }}
             />
           </div>
 
@@ -575,7 +575,7 @@ const TeacherDashboard = () => {
                 <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>⚠️ Failed to load students: {studentsError}</div>
                 <button
                   onClick={fetchStudents}
-                  style={{ padding: '6px 14px', background: 'var(--surface2)', color: 'white', borderRadius: '6px', border: '1px solid var(--border)', cursor: 'pointer', fontSize: '12px' }}
+                  style={{ padding: '6px 14px', background: 'var(--surface2)', color: 'var(--text)', borderRadius: '6px', border: '1px solid var(--border)', cursor: 'pointer', fontSize: '12px' }}
                 >
                   Retry Loading
                 </button>
@@ -701,7 +701,7 @@ const TeacherDashboard = () => {
 
             <div style={{ marginBottom: '16px' }}>
               <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Access Type</label>
-              <select value={grantAccessType} onChange={(e) => setGrantAccessType(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)' }}>
+              <select value={grantAccessType} onChange={(e) => setGrantAccessType(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}>
                 <option value="full_pro">Full Pro (Unlock Everything)</option>
                 <option value="track">Specific Track</option>
                 <option value="course">Specific Course</option>
@@ -712,7 +712,7 @@ const TeacherDashboard = () => {
               <div style={{ marginBottom: '16px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Target Name ({grantAccessType})</label>
                 {grantAccessType === 'track' ? (
-                  <select value={grantTargetName} onChange={(e) => setGrantTargetName(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)' }}>
+                  <select value={grantTargetName} onChange={(e) => setGrantTargetName(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}>
                     <option value="">Select a Track...</option>
                     <option value="Backend">Backend</option>
                     <option value="Frontend">Frontend</option>
@@ -721,14 +721,14 @@ const TeacherDashboard = () => {
                     <option value="Python Core">Python Core</option>
                   </select>
                 ) : (
-                  <input type="text" placeholder="e.g. Intro to Data Science" value={grantTargetName} onChange={(e) => setGrantTargetName(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)' }} />
+                  <input type="text" placeholder="e.g. Intro to Data Science" value={grantTargetName} onChange={(e) => setGrantTargetName(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }} />
                 )}
               </div>
             )}
 
             <div style={{ marginBottom: '24px' }}>
               <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Duration</label>
-              <select value={grantDurationMonths} onChange={(e) => setGrantDurationMonths(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)' }}>
+              <select value={grantDurationMonths} onChange={(e) => setGrantDurationMonths(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}>
                 <option value="">Lifetime (No Expiration)</option>
                 <option value="1">1 Month</option>
                 <option value="2">2 Months</option>
@@ -762,13 +762,13 @@ const TeacherDashboard = () => {
                 placeholder="student@example.com (or paste multiple emails separated by commas or new lines)"
                 value={grantEmail}
                 onChange={(e) => setGrantEmail(e.target.value)}
-                style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)', fontSize: '14px', resize: 'vertical' }}
+                style={{ width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)', fontSize: '14px', resize: 'vertical' }}
               />
             </div>
 
             <div style={{ marginBottom: '16px' }}>
               <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Access Type</label>
-              <select value={grantAccessType} onChange={(e) => setGrantAccessType(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)' }}>
+              <select value={grantAccessType} onChange={(e) => setGrantAccessType(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}>
                 <option value="full_pro">Full Pro (Unlock Everything)</option>
                 <option value="track">Specific Track</option>
                 <option value="course">Specific Course</option>
@@ -779,7 +779,7 @@ const TeacherDashboard = () => {
               <div style={{ marginBottom: '16px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Target Name ({grantAccessType})</label>
                 {grantAccessType === 'track' ? (
-                  <select value={grantTargetName} onChange={(e) => setGrantTargetName(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)' }}>
+                  <select value={grantTargetName} onChange={(e) => setGrantTargetName(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}>
                     <option value="">Select a Track...</option>
                     <option value="Backend">Backend</option>
                     <option value="Frontend">Frontend</option>
@@ -788,14 +788,14 @@ const TeacherDashboard = () => {
                     <option value="Python Core">Python Core</option>
                   </select>
                 ) : (
-                  <input type="text" placeholder="e.g. Intro to Data Science" value={grantTargetName} onChange={(e) => setGrantTargetName(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)' }} />
+                  <input type="text" placeholder="e.g. Intro to Data Science" value={grantTargetName} onChange={(e) => setGrantTargetName(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }} />
                 )}
               </div>
             )}
 
             <div style={{ marginBottom: '24px' }}>
               <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Duration</label>
-              <select value={grantDurationMonths} onChange={(e) => setGrantDurationMonths(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'white', border: '1px solid var(--border)' }}>
+              <select value={grantDurationMonths} onChange={(e) => setGrantDurationMonths(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}>
                 <option value="">Lifetime (No Expiration)</option>
                 <option value="1">1 Month</option>
                 <option value="2">2 Months</option>

@@ -26,7 +26,7 @@ const Dashboard = () => {
   });
   const [overviewCourse, setOverviewCourse] = useState(null);
   const [certCourse, setCertCourse] = useState(null);
-  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
+  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [dailyChallenge, setDailyChallenge] = useState(null);
@@ -499,7 +499,7 @@ const Dashboard = () => {
                     minHeight: '44px',
                     padding: '10px 20px',
                     background: 'var(--accent)',
-                    color: '#0d0f14',
+                    color: 'var(--accent-fg)',
                     border: 'none',
                     borderRadius: '8px',
                     fontWeight: 700,
@@ -889,7 +889,7 @@ const Dashboard = () => {
             background: 'var(--surface)', padding: '30px', borderRadius: '16px',
             width: '100%', maxWidth: '500px', border: '1px solid var(--border)'
           }}>
-            <h2 style={{ marginTop: 0, color: 'white' }}>{overviewCourse}</h2>
+            <h2 style={{ marginTop: 0, color: 'var(--text)' }}>{overviewCourse}</h2>
             <p style={{ color: 'var(--text-dim)', marginBottom: '20px' }}>What you will learn in this course:</p>
             <ul style={{ color: 'var(--text)', paddingLeft: '20px', marginBottom: '30px', lineHeight: '1.8' }}>
               {courseManifest[overviewCourse]?.lessons.map((lesson, idx) => {

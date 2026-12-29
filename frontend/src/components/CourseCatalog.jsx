@@ -87,7 +87,7 @@ const CourseCatalog = () => {
                 borderRadius: '8px',
                 border: 'none',
                 background: 'var(--accent)',
-                color: '#0d0f14',
+                color: 'var(--accent-fg)',
                 fontWeight: 700,
                 fontSize: '15px',
                 cursor: 'pointer',

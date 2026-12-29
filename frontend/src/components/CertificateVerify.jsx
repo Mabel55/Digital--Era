@@ -64,7 +64,7 @@ const CertificateVerify = () => {
               value={certCode}
               onChange={(e) => setCertCode(e.target.value)}
               placeholder="Enter Certificate ID (e.g. DE-2026-...)"
-              style={{ flex: 1, padding: '12px 14px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'white', fontSize: '14px' }}
+              style={{ flex: 1, padding: '12px 14px', borderRadius: '8px', background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text)', fontSize: '14px' }}
             />
             <button
               type="submit"

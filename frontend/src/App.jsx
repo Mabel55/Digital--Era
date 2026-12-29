@@ -53,6 +53,11 @@ const queryClient = new QueryClient();
 prefetchCurriculum(queryClient);
 
 const App = () => {
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  }, []);
+
   return (
     <ErrorBoundary>
       <DataSaverProvider>

@@ -291,7 +291,7 @@ const DBWorkspace = () => {
   };
 
   if (!course || lessons.length === 0) {
-    return <div style={{ color: 'white', padding: '20px' }}>Loading Live Course...</div>;
+    return <div style={{ color: 'var(--text)', padding: '20px' }}>Loading Live Course...</div>;
   }
 
   const lesson = lessons[currentLessonIdx];

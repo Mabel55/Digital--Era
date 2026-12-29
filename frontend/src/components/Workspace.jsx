@@ -928,16 +928,16 @@ const Workspace = () => {
   };
 
   if (curriculumLoading) {
-    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: 'white', background: 'var(--bg)' }}>Loading Course Data...</div>;
+    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: 'var(--text)', background: 'var(--bg)' }}>Loading Course Data...</div>;
   }
 
   if (!manifest) {
-    return <div style={{ color: 'white', padding: '20px' }}>Course not found</div>;
+    return <div style={{ color: 'var(--text)', padding: '20px' }}>Course not found</div>;
   }
 
   if (!hasCourseAccess) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '100vh', color: 'white', background: 'var(--bg)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '100vh', color: 'var(--text)', background: 'var(--bg)' }}>
         <Lock size={64} color="#ef4444" style={{ marginBottom: '20px' }} />
         <h2 style={{ marginBottom: '10px' }}>Course Locked</h2>
         <p style={{ color: 'var(--text-dim)', marginBottom: '30px' }}>You need a Pro subscription or a specific access grant to view this course.</p>
@@ -1124,7 +1124,7 @@ const Workspace = () => {
         <div className="story-mode-container" style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'var(--bg)', padding: '40px', overflowY: 'auto' }}>
           <div className="story-card" style={{ maxWidth: '600px', width: '100%', background: 'var(--surface)', padding: '60px', borderRadius: '16px', border: '1px solid #ef4444', boxShadow: '0 20px 60px rgba(0,0,0,0.5)', textAlign: 'center' }}>
             <Lock size={64} color="#ef4444" style={{ marginBottom: '24px' }} />
-            <h2 style={{ color: 'white', marginBottom: '12px' }}>Lesson {currentLessonIdx + 1} is Locked</h2>
+            <h2 style={{ color: 'var(--text)', marginBottom: '12px' }}>Lesson {currentLessonIdx + 1} is Locked</h2>
             <p style={{ color: 'var(--text-dim)', marginBottom: '8px' }}>The first 3 lessons of every beginner course are free.</p>
             <p style={{ color: 'var(--text-dim)', marginBottom: '32px' }}>Upgrade to Pro to unlock all lessons, intermediate & advanced courses, and unlimited AI tutor access.</p>
             <button onClick={() => navigate('/pricing')} style={{ padding: '14px 28px', background: 'linear-gradient(135deg, #00e5a0, #00bcd4)', color: '#0d0f14', borderRadius: '8px', border: 'none', fontWeight: 'bold', cursor: 'pointer', fontSize: '16px', marginBottom: '16px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>

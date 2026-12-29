@@ -28,7 +28,7 @@ const ProjectWorkspace = () => {
   }, [project]);
 
   if (!project) {
-    return <div style={{ color: 'white', padding: '20px' }}>Project not found</div>;
+    return <div style={{ color: 'var(--text)', padding: '20px' }}>Project not found</div>;
   }
 
   const handleRunProject = async () => {
@@ -77,7 +77,7 @@ const ProjectWorkspace = () => {
           <button className="ws-back-btn" onClick={() => navigate('/')} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '14px' }}>
             ← Dashboard
           </button>
-          <div className="ws-course-title" style={{ color: 'white', fontWeight: 'bold' }}>{project.title}</div>
+          <div className="ws-course-title" style={{ color: 'var(--text)', fontWeight: 'bold' }}>{project.title}</div>
         </div>
         <div>
           <button 
@@ -127,7 +127,7 @@ const ProjectWorkspace = () => {
           
           <div style={{ flex: 2, position: 'relative' }}>
             {determineLanguage(activeFile) === 'markdown' ? (
-              <div style={{ padding: '30px', color: 'white', overflowY: 'auto', height: '100%' }} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(marked(files[activeFile] || '')) }}></div>
+              <div style={{ padding: '30px', color: 'var(--text)', overflowY: 'auto', height: '100%' }} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(marked(files[activeFile] || '')) }}></div>
             ) : (
               <Editor
                 height="100%"
