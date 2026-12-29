@@ -28,7 +28,9 @@ const PublicNavbar = () => {
     <nav className="dash-nav" style={{ position: 'sticky', top: 0, zIndex: 120, background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
       <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }}>
         <div className="logo-row" style={{ marginBottom: 0 }}>
-          <div className="logo-icon"><GraduationCap size={24} /></div>
+          <div className="logo-icon">
+            <img src="/logo-mark.png" alt="Digital Era Logo" />
+          </div>
           <div className="logo-text">Digital <span>Era</span></div>
         </div>
       </Link>

@@ -61,7 +61,9 @@ export default function ResetPassword() {
     <div id="onboarding" className="screen active">
       <div className="onboard-card" style={{ width: '400px', padding: '40px' }}>
         <div className="logo-row" style={{ justifyContent: 'center', marginBottom: '24px' }}>
-          <div className="logo-icon"><GraduationCap size={24} /></div>
+          <div className="logo-icon">
+            <img src="/logo-mark.png" alt="Digital Era Logo" />
+          </div>
           <div className="logo-text">Digital <span>Era</span></div>
         </div>
 

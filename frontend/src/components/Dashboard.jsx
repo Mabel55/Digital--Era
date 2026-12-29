@@ -280,7 +280,9 @@ const Dashboard = () => {
             style={{ cursor: 'pointer' }}
             aria-label="Go to Home"
           >
-            <div className="logo-icon"><GraduationCap size={24} aria-hidden="true" /></div>
+            <div className="logo-icon">
+              <img src="/logo-mark.png" alt="Digital Era Logo" />
+            </div>
             <div className="logo-text">Digital <span>Era</span></div>
           </div>
           

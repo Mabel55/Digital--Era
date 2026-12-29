@@ -122,9 +122,14 @@ const Onboarding = () => {
         <meta property="og:image" content="https://digital-era.live/og-image.png" />
       </Helmet>
       <div className="onboard-card">
-        <div className="logo-row">
-          <div className="logo-icon"><GraduationCap size={24} /></div>
-          <div className="logo-text">Digital <span>Era</span></div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '20px' }}>
+          <div style={{ background: '#ffffff', borderRadius: '12px', padding: '10px 18px', border: '1px solid var(--border)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            <img
+              src="/digital-era-logo.png"
+              alt="Digital Era — Learn, Practice, Achieve"
+              style={{ height: '64px', width: 'auto', objectFit: 'contain', display: 'block' }}
+            />
+          </div>
         </div>
 
         {postSignupStep ? (
